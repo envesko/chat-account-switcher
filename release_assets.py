@@ -147,15 +147,14 @@ def publish(tag, release_id, commit):
 
 if __name__ == "__main__":
     tag = os.environ["RELEASE_TAG"]
-    commit = os.environ["GITHUB_SHA"]
     command = sys.argv[1]
     if command == "check":
-        check_source(tag, commit)
+        check_source(tag, os.environ["GITHUB_SHA"])
     elif command == "stage":
         for name, value in stage(version_for(tag)).items():
             print(value, name)
     elif command == "publish":
-        hashes = publish(tag, os.environ["RELEASE_ID"], commit)
+        hashes = publish(tag, os.environ["RELEASE_ID"], os.environ["GITHUB_SHA"])
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             print("### Verified release files\n", file=summary)
             for name in (INSTALLER, archive_name(version_for(tag))):

@@ -38,5 +38,10 @@ Keep the printed results folder with the build transcript. Compare `results\inst
 
 Keep generated samples in the ignored folder `artifacts/legacy`. Never use a signed-in profile, browser history or real account files. The normal release build and the fresh guest path do not need these samples.
 
-- The migration harness expects a fictional installation in `artifacts/legacy/sample` with a sample catalog, profile markers and launcher files. The separate migration guest also needs the four matching earlier programs in `artifacts/legacy/patch`.
-- For optional compatibility tests with `build-setup.ps1 -Test`, place matching sets of the four programs in the `glass`, `patch` or `preview1` subfolder. The tests skip missing sets. Keep all samples out of Git and the release downloads.
+The four programs in each matching set are `ProfileManager.exe`, `ChatDual.exe`, `ThreadGuard.exe` and `Recovery.exe`.
+
+- The [isolated migration test](../verify/PrivateMigration.ps1) needs a two-profile sample in `sample`. Put the original `glass` program set in `sample/ChatGPT Launchers` with its fictional catalog. Include markers, launcher records, icons and backups in each sample profile. See the file list in the test script.
+- The [migration guest](../verify/Sandbox.ps1) reads the fictional catalog, markers, icons and backups from `sample` and takes all four programs from `patch`.
+- For optional compatibility tests with `build-setup.ps1 -Test`, place a complete program set in each build folder you want to test under `artifacts/legacy`. The [tests](../verify/MigrationTests.cs) recognize `glass`, `patch` and `preview1`. An absent folder skips that build. An incomplete set fails the test.
+
+Keep all samples out of Git and the release downloads.
