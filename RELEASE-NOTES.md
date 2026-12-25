@@ -1,0 +1,18 @@
+# Chat Account Switcher 0.3.0-preview.5
+
+Unsigned developer preview for Windows x64. Use a disposable Windows account for evaluation. Keep the installer and its matching checksum for repair.
+
+## Changes
+
+- Find **Chat Account Switcher** in Start, Settings and the browser connection picker. New registrations appear as **Chat Account Switcher Thread Guard**.
+- Use Tab to reach the icon and color choices. Move between choices with the arrow keys. Refresh with F5 without losing your place in the profile list.
+- The editor gives a reason when it rejects a profile name. Keyboard focus and highlighted text are easier to see. The reconnect picker describes which profile will receive the connection.
+- The Windows test tools now check the exact release installer before starting a guest. The package includes offline demos, screenshots with fictional profiles and a private reporting guide.
+
+## Compatibility and limits
+
+The program filenames, profile folders and Windows protocol identifier are unchanged. Existing independent link handlers keep their registration. The original ChatGPT shortcut opens the default app. Thread Guard is optional. When selected for Codex links, it blocks direct browser links to threads.
+
+Use a fresh installation for this preview. Upgrades between preview versions are outside the supported test group. If you depend on an earlier setup, keep it. A new Desktop version may change how profiles launch.
+
+Clean standard-user setup and removal, simultaneous launches with separate sign-ins, real provider reconnects, automatic recovery during Store delivery, Narrator and mixed-display use still need verification on this build. The [quick start](QUICKSTART.md) covers manual recovery, repair and uninstall. Uninstall preserves local profile data and sign-ins.

@@ -1,0 +1,87 @@
+name: Windows release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.event.release.id }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+  RELEASE_ID: ${{ github.event.release.id }}
+
+jobs:
+  build:
+    name: Build and verify release files
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      bundle: ${{ steps.stage.outputs.bundle }}
+    defaults:
+      run:
+        shell: powershell
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      PYTHONNOUSERSITE: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release tag, source version and main history
+        run: python.exe release_assets.py check
+
+      - name: Check tracked files for private data
+        run: |
+          python.exe release_privacy.py
+          if ($LASTEXITCODE) { throw 'Source review failed.' }
+          python.exe verify/PrivacyCheck.py
+
+      - name: Build and test the unsigned Windows installer
+        run: .\release.ps1
+
+      - name: Verify the full ZIP and standalone installer
+        id: stage
+        run: |
+          python.exe release_assets.py stage
+          if ($LASTEXITCODE) { throw 'Release packaging failed.' }
+          "bundle=windows-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.stage.outputs.bundle }}
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  publish:
+    name: Attach verified downloads to the published release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: ${{ needs.build.outputs.bundle }}
+          path: release-assets/
+
+      - name: Check the release identity and upload only missing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release_assets.py publish
