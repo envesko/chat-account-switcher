@@ -1,4 +1,6 @@
 using System;
+using System.Drawing;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 internal static class HealthTests {
@@ -47,6 +49,36 @@ internal static class HealthTests {
         var missing=Health.Example(0,Health.Package.Missing,Health.Guard.WrongTarget,Health.Recovery.Unknown).Report();
         Check(missing.Contains("Missing") && missing.Contains("Registration mismatch") && missing.Contains("Unknown") &&
             !missing.Contains(demo.StoreVersion) && !missing.Contains("passed"),"incomplete setup");
-        Console.WriteLine("Offline diagnostics passed package parsing, association states and restricted report checks.");
+        CheckCompatibility();
+        Console.WriteLine("Offline diagnostics passed package parsing, association states, compatibility guidance and restricted report checks.");
+    }
+
+    static void CheckCompatibility(){
+        // Supply a snapshot directly so no Windows setting, profile or package is read.
+        string Advice(Health state){
+            using(var view=new ConnectionCheck(null,new Style(Appearance.Light,1.5f,1.25f),state)){
+                string Field(string name)=>view.Controls.Find(name,true).Single().Text;
+                var help=view.Controls.Find("compatibilityAdvice",true).Single();
+                Check(help.GetPreferredSize(new Size(help.Width,0)).Height<=help.Height+2,"scaled advice clips");
+                Check(Field("packageVersion")==(state.StoreVersion==""?"Unavailable":state.StoreVersion),"detected version");
+                Check(view.Controls.OfType<Caption>().Any(c=>c.Text.Contains("Sample results")),"demo appears live");
+                Check(!state.Report().Contains(help.Text) && state.Fields().Length==6,"instructions leaked into diagnostics");
+                if(state.Reopen==Health.Recovery.Unknown)
+                    Check(Field("recoveryStatus")=="Check setup","unknown recovery presented as enabled or disabled");
+                return help.Text;
+            }
+        }
+        var ready=Advice(Health.Example(2,Health.Package.Compatible,Health.Guard.Default));
+        Check(ready.Contains("open profiles") && ready.Contains("running profile that started") &&
+            ready.Contains("blocked"),"opening profiles and choosing the initiating window");
+        var missing=Advice(Health.Example(1,Health.Package.Missing,Health.Guard.Default));
+        Check(missing.Contains("Microsoft Store") && missing.Contains("blocked") &&
+            !missing.Contains("open profiles"),"handler status independent of missing app");
+        var incomplete=Advice(Health.Example(0,Health.Package.Incompatible,Health.Guard.Unregistered));
+        Check(incomplete.Contains("repair ChatGPT") && incomplete.Contains("enable Thread Guard"),
+            "separate app and handler repair steps");
+        var unknown=Advice(Health.Example(0,Health.Package.Unknown,Health.Guard.Unknown,Health.Recovery.Unknown));
+        Check(unknown.Contains("could not check") && unknown.Contains("Default apps") &&
+            !unknown.Contains("Install ChatGPT"),"unknown app treated as missing");
     }
 }

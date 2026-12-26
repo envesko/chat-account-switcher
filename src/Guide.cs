@@ -16,12 +16,14 @@ internal sealed class SetupGuide : ProfileWindow {
     internal SetupGuide(Profiles profiles,Style style,Func<IWin32Window,Profile,string> edit)
         :base(style,"Set up Chat Account Switcher"){
         this.profiles=profiles;
-#if NATIVE
-        Copy("Keep two ChatGPT windows open with separate sign-ins and settings. Each new profile starts empty.",ui.Body,ui.Muted);
-#else
-        Copy("Try separate profiles with sample data. Sign-ins, Windows shortcuts and connections are simulated.",ui.Body,ui.Muted);
+#if !NATIVE
+        Copy("This demo simulates sign-ins, shortcuts and connections.",ui.Small,ui.Muted);
+        next+=ui.Px(6);
 #endif
-        next+=ui.Px(20);
+        Copy("Each profile has its own ChatGPT sign-in. Anyone using this Windows account can open your profiles.",ui.Body,ui.Muted);
+        next+=ui.Px(6);
+        Copy("Uninstalling keeps profile data and sign-ins. To end those sessions, sign out of ChatGPT in each profile first.",ui.Body,ui.Muted);
+        next+=ui.Px(16);
         Copy("Choose a starting point",ui.Title,ui.Ink);
         next+=ui.Px(4);
         Copy("Review the name, icon and shortcuts before creating a profile.",ui.Body,ui.Muted);
@@ -49,11 +51,11 @@ internal sealed class SetupGuide : ProfileWindow {
         feedback.AutoEllipsis=true;
         feedback.AccessibleRole=AccessibleRole.StatusBar;
         next+=ui.Px(12);
-        Copy("Open the right window",ui.Title,ui.Ink);
+        Copy("Shortcuts and browser links",ui.Title,ui.Ink);
         next+=ui.Px(4);
-        Copy("Pin a profile or open Chat Account Switcher in Start. The ChatGPT shortcut opens the default account.",ui.Body,ui.Muted);
+        Copy("Use a profile shortcut to open that account. The original ChatGPT shortcut opens the default app.",ui.Body,ui.Muted);
         next+=ui.Px(10);
-        Copy("For browser reconnects, check Thread Guard and choose the profile that started the request.",ui.Body,ui.Muted);
+        Copy("Thread Guard is optional. If you choose it for Codex links, select the running profile where you started each browser reconnect.",ui.Body,ui.Muted);
         var done=Footer("Done",DialogResult.Cancel,3);
         ActionButton("Connection check",done,2,(s,e)=>{
             using(var check=new ConnectionCheck(profiles,Style.Desktop()))check.ShowDialog(this);
@@ -99,10 +101,12 @@ internal sealed class ConnectionCheck : ProfileWindow {
         :base(style,"Connection check"){
         this.profiles=profiles;
 #if NATIVE
-        Copy("Check this PC without opening ChatGPT or sending a browser link.",ui.Body,ui.Muted);
+        bool simulated=sample?.Sample==true;
 #else
-        Copy("This demo uses sample results. It leaves your apps and link settings alone.",ui.Body,ui.Muted);
+        bool simulated=true;
 #endif
+        Copy(simulated?"Sample results only. This demo leaves ChatGPT and Windows settings alone.":
+            "Local files and settings only. This check does not launch ChatGPT or test sign-ins, reconnects or updates.",ui.Body,ui.Muted);
         next+=ui.Px(18);
         int pitch=Math.Max(ui.Px(44),ui.Body.Height+ui.Px(14));
         var deck=Group(pitch,4,0);
@@ -111,14 +115,16 @@ internal sealed class ConnectionCheck : ProfileWindow {
         guard=DetailRow(deck,"Thread Guard","guardStatus",2);
         recovery=DetailRow(deck,"Reopen on update","recoveryStatus",3);
         next+=ui.Px(18);
-        Copy("Browser links",ui.Title,ui.Ink);
+        Copy("Compatibility",ui.Title,ui.Ink);
         next+=ui.Px(5);
         help=Copy(" ",ui.Body,ui.Muted);
+        help.Name="compatibilityAdvice";
         help.AccessibleRole=AccessibleRole.StatusBar;
         // Reserve the measured height before checking so actions stay still on refresh.
         int height=help.Height;
+        foreach(Health.Package desktop in Enum.GetValues(typeof(Health.Package)))
         foreach(Health.Guard state in Enum.GetValues(typeof(Health.Guard))){
-            help.Text=Advice(Health.Package.Incompatible,state);
+            help.Text=Health.CompatibilityAdvice(desktop,state);
             height=Math.Max(height,help.GetPreferredSize(new Size(contentWidth,0)).Height);
         }
         next+=height-help.Height;
@@ -150,7 +156,7 @@ internal sealed class ConnectionCheck : ProfileWindow {
         refresh.Enabled=report.Enabled=false;
         package.Text="Checking…";
         version.Text=guard.Text=recovery.Text="Pending";
-        package.ForeColor=guard.ForeColor=ui.Ink;
+        package.ForeColor=guard.ForeColor=recovery.ForeColor=ui.Ink;
         help.Text="Looking for the Store app and the current handler for Codex links.";
     }
     async void CheckNow(){
@@ -165,28 +171,13 @@ internal sealed class ConnectionCheck : ProfileWindow {
             refresh.Enabled=true;
         }
     }
-    static string Advice(Health.Package desktop,Health.Guard state){
-        string intro=desktop==Health.Package.Compatible?"":desktop==Health.Package.Missing?
-            "Install ChatGPT from the Microsoft Store. ":"Check the Store and finish any pending ChatGPT update. ";
-        switch(state){
-            case Health.Guard.Default:
-                return intro+"Thread Guard blocks browser links to individual threads. For a reconnect, choose the running profile that started it.";
-            case Health.Guard.Registered:
-                return intro+"In Default apps, search for codex and choose the Thread Guard entry. This blocks direct thread links.";
-            case Health.Guard.Unregistered:
-                return intro+"Close Chat Account Switcher. In setup, choose Repair and enable Thread Guard for Codex links. Then check again.";
-            case Health.Guard.WrongTarget:
-                return intro+"The handler is incomplete or points elsewhere. Check your original installation before changing the default.";
-            default:
-                return intro+"Windows could not confirm the link handler. Check the default app for codex and try again.";
-        }
-    }
     void ShowResult(Health data){
         snapshot=data;
         package.Text=data.Desktop==Health.Package.Unknown?"Unavailable":data.Desktop.ToString();
         version.Text=string.IsNullOrEmpty(data.StoreVersion)?"Unavailable":data.StoreVersion;
         package.ForeColor=data.Desktop==Health.Package.Compatible?ui.Positive:ui.Warning;
-        recovery.Text=data.Reopen.ToString();
+        recovery.Text=data.Reopen==Health.Recovery.Unknown?"Check setup":data.Reopen.ToString();
+        recovery.ForeColor=data.Reopen==Health.Recovery.Unknown?ui.Warning:ui.Ink;
         switch(data.ThreadGuard){
             case Health.Guard.Default:
                 guard.Text="Default for Codex";guard.ForeColor=ui.Positive;break;
@@ -196,7 +187,7 @@ internal sealed class ConnectionCheck : ProfileWindow {
                 guard.Text="Check registration";guard.ForeColor=ui.Warning;break;
             default:guard.Text="Unavailable";break;
         }
-        help.Text=Advice(data.Desktop,data.ThreadGuard);
+        help.Text=Health.CompatibilityAdvice(data.Desktop,data.ThreadGuard);
         report.Enabled=refresh.Enabled=true;
     }
 }

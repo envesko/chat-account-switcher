@@ -140,7 +140,9 @@ internal sealed class Registration : ProfileWindow {
     readonly List<CheckBox> choices=new List<CheckBox>();
     internal Registration(List<Profile> candidates,Style style):base(style,"Import profiles"){
 #if NATIVE
-        Copy("Choose which profiles to list here. Their folders, sign-ins and existing shortcuts stay in place.",ui.Body,ui.Muted);
+        Copy("Choose which profiles to list here. Import keeps their data, sign-ins and shortcuts in place.",ui.Body,ui.Muted);
+        next+=ui.Px(6);
+        Copy("Anyone using this Windows account can open these profiles. Uninstalling keeps their data and sign-ins.",ui.Body,ui.Muted);
 #else
         Copy("Choose the samples to include. No sign-in is required.",ui.Body,ui.Muted);
 #endif

@@ -8,7 +8,7 @@
 
 **0.3.0-preview.5** · Windows x64 · [MIT](../LICENSE) · Unsigned developer preview by **Envesko**
 
-In **Releases**, open the version you want and download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** under **Assets**. GitHub Actions builds and checks the installer when a release is published. If the files are still being prepared, wait for both to appear.
+In **Releases**, open the version you want and download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** under **Assets**. Check the build details and both download hashes in the release notes. Stop if a file is missing or its checksum differs.
 
 **The installer is unsigned.** Windows may warn that it can’t verify the publisher. Read the [checksum and setup instructions](../QUICKSTART.md) before running it. Use a spare Windows account for this preview.
 
@@ -37,6 +37,8 @@ Read [what travels where](../docs/Traffic.md) and [what stays on this PC](../PRI
 Profiles share one Windows login. Anyone who can use that login may be able to open signed-in profiles. **Uninstall keeps local data and sign-ins.** Sign out of each profile first if you want to end those sessions.
 
 ## What has been tested?
+
+Check your installation in **Settings > Setup guide > Connection check**. If a Store update interrupts a launch, follow the [recovery guide](../SUPPORT.md#after-a-chatgpt-update).
 
 The offline build checks cover profile creation, simulated reconnects, layout, installer repair, migration and removal. See the [build guide](../docs/Building.md) for instructions to run the window checks on a separate desktop.
 

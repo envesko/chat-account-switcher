@@ -4,7 +4,7 @@ Use a spare Windows account for this developer preview. You need Windows x64, .N
 
 ## Choose the right download
 
-Open [GitHub Releases](https://github.com/envesko/chat-account-switcher/releases) and select the release you want, including pre-releases. Under **Assets**, download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** for a normal installation. GitHub Actions prepares these files after publication. Wait for both files if the build is in progress.
+Open [GitHub Releases](https://github.com/envesko/chat-account-switcher/releases) and select the version you want, including pre-releases. Under **Assets**, download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from that same release. Stop if either file is missing.
 
 For the offline demos, choose the versioned **win-x64.zip** and its **.sha256** file. The automatic source code archives contain source files. They do not include the installer.
 
@@ -30,11 +30,19 @@ For the full ZIP, use the ZIP filename in the same command. Compare the full res
 
 ## Set up two profiles
 
+Each new profile has separate ChatGPT settings and sign-in data. Anyone using your Windows login may be able to open both accounts. Uninstalling the switcher keeps those sessions. Sign out in each profile before sharing this Windows account.
+
 1. Run **ProfileSetup.exe**. On a fresh install, the desktop shortcut, update recovery and Thread Guard options start off. Choose the ones you want. Keep this installer for repair and removal.
 2. Choose **Open switcher** or find **Chat Account Switcher** in Start.
 3. On a new installation, pick **Personal**, **Business** or **Use another name** in the setup guide. Choose a name, icon and accent, then select **Next**. Review the shortcuts and choose whether to open ChatGPT immediately. Nothing is created until you select **Create profile**.
 4. Sign in through ChatGPT in the new window. Repeat with your other profile and check the account in each window. Existing sign-ins in the original ChatGPT window stay separate.
 5. Select **Done** to return to the list. You can add more profiles with **Add profile**. If Chat Account Switcher found older profiles, review the import screen first. If you skipped an older profile, its row in the guide offers **Import**. The guide is always available under **Settings > Setup guide**.
+
+## Check compatibility
+
+Open **Settings > Setup guide > Connection check** to see the detected ChatGPT Desktop version, the Store package check, the Codex link handler and the update recovery setting. The check stays on this PC. A passing package check does not test your accounts or a real reconnect.
+
+After a ChatGPT update, start with **Check again**. If a profile will not open or an unexpected window appears, follow the [recovery steps](SUPPORT.md#after-a-chatgpt-update) before changing anything.
 
 ## Pin the window you want
 

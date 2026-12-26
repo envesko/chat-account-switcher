@@ -29,11 +29,11 @@ The Microsoft Store delivers ChatGPT updates. Optional recovery observes local W
 
 **View report** shows six fields. They cover the manager version, Windows version, Desktop package status, Thread Guard, update recovery and the active profile count. **Save report** writes a new text file where you choose. A sync service may upload it if you pick a synced folder. Review the report before sharing.
 
-Sources [Recovery.cs](../src/Recovery.cs#L312-L339), [report fields](../src/Health.cs#L113-L130) and [save dialog](../src/Guide.cs#L210-L237).
+Sources [Recovery.cs](../src/Recovery.cs#L312-L339), [report fields](../src/Health.cs#L113-L130) and [save dialog](../src/Guide.cs#L195-L230).
 
 ## Project website and downloads
 
-Publishing a release triggers GitHub Actions to build and upload the unsigned Windows installer and ZIP. Viewing the repository or downloading an asset contacts GitHub. The installed switcher does not contact GitHub to check for releases. GitHub repository statistics and release download counts measure activity on GitHub. They cannot show who installed the switcher, which profiles are open or which accounts reconnected. The project uses local artwork in its README and no visitor counter.
+A version tag triggers GitHub Actions to upload the unsigned installer and ZIP to a release draft. Actions also stores a build record with the file hashes. A maintainer publishes the tested downloads. GitHub Actions checks the published files against the record. Viewing the repository or downloading an asset contacts GitHub. The installed switcher does not contact GitHub to check for releases. GitHub repository statistics and release download counts measure activity on GitHub. They cannot show who installed the switcher, which profiles are open or which accounts reconnected. The project uses local artwork in its README and no visitor counter.
 
 ## What remains after uninstall?
 

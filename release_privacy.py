@@ -2,6 +2,7 @@
 from io import BytesIO
 from pathlib import Path
 import re
+from struct import unpack_from
 import subprocess
 from zipfile import ZipFile
 
@@ -20,18 +21,36 @@ PRIVATE = {
 PATTERNS = [(name, re.compile(pattern, re.I)) for name, pattern in PRIVATE.items()]
 
 
-def check_bytes(data, name, depth=0):
+def check_content(data, name):
     # Decode ASCII strings stored as UTF-16 in .NET assemblies as well.
     content = name.encode("utf-8") + b"\n" + data.replace(b"\0", b"")
     for category, pattern in PATTERNS:
         if pattern.search(content):
             raise ValueError(f"Review {category} before distribution. Matched content withheld.")
-    if name.lower().endswith(".zip"):
-        if depth >= 2:
-            raise ValueError("Unexpected nested archive.")
-        with ZipFile(BytesIO(data)) as archive:
-            for member in archive.infolist():
-                check_bytes(archive.read(member), member.filename, depth + 1)
+
+
+def check_bytes(data, name, depth=0):
+    if not name.lower().endswith(".zip"):
+        check_content(data, name)
+        return
+    if depth >= 2:
+        raise ValueError("Unexpected nested archive.")
+    # Random compressed bytes can resemble contact details. Check decompressed
+    # files plus all bytes outside their payloads, including headers and comments.
+    cursor = 0
+    with ZipFile(BytesIO(data)) as archive:
+        for member in sorted(archive.infolist(), key=lambda item: item.header_offset):
+            offset = member.header_offset
+            # ZIP local header has 26 fixed bytes followed by two 16-bit lengths.
+            filename, extra = unpack_from("<HH", data, offset + 26)
+            start = offset + 30 + filename + extra
+            end = start + member.compress_size
+            if offset < cursor or end > len(data):
+                raise ValueError("Unexpected archive layout.")
+            check_content(data[cursor:start], name)
+            check_bytes(archive.read(member), member.filename, depth + 1)
+            cursor = end
+    check_content(data[cursor:], name)
 
 
 def check_tree():

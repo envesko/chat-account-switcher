@@ -469,7 +469,11 @@ internal static class ManagerTests{
             using(var f=new Removal(many.Last().Profile,Theme()))Shot(f);
             using(var f=new Removal(many.Last().Profile,Theme(),true))Shot(f);
             using(var f=new Preferences(profiles,Theme()))Shot(f);
-            using(var f=new SetupGuide(profiles,Theme(),(owner,draft)=>throw new Exception("unexpected guide edit")))Shot(f);
+            using(var f=new SetupGuide(profiles,Theme(),(owner,draft)=>throw new Exception("unexpected guide edit"))){
+                Shot(f);
+                foreach(var label in All(f).OfType<Caption>().Where(c=>c.Visible))
+                    Require(label.GetPreferredSize(new Size(label.Width,0)).Height<=label.Height+2,"setup guide clipped text: "+label.Text+" "+scale+"/"+text);
+            }
             using(var f=new ReportPage(Health.Example(),Theme())){
                 Shot(f);
                 foreach(var label in All(f).OfType<Caption>().Where(c=>c.Visible))

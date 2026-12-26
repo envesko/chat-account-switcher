@@ -47,3 +47,9 @@ jobs:
 
       - name: Run isolated tests and verify the installer and both demo packages
         run: .\release.ps1
+
+      - name: Verify the final ZIP and test draft recovery offline
+        run: |
+          python.exe release_assets.py stage-local
+          if ($LASTEXITCODE) { throw 'ZIP staging failed.' }
+          python.exe verify/DeliveryCheck.py release-assets

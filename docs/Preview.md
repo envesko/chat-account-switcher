@@ -9,7 +9,7 @@ Use Windows x64 with .NET Framework 4.8 and extract the ZIP into a new writable 
 1. Open **ProfileManagerPreview.exe**. Choose **Import selected** to try Personal and Business, or **Skip** to start with an empty list. You can import skipped samples in Settings.
 2. Select **Add profile**. Enter a fictional name such as Studio, pick an icon and color, and choose **Next**. Review the simulated settings and select **Create profile**.
 3. Select a profile to mark it as running. Choose **Try reconnecting** and select the sample that started the connection. Only running samples are available. Cancel leaves the connection unassigned.
-4. Under **Settings**, open **Setup guide**. Pick a template or try **Connection check** and **View report**. Results are simulated.
+4. Under **Settings**, open **Setup guide**. Pick a template or try **Connection check**. Review the sample ChatGPT version, compatibility advice and link setting, then select **View report**. All results are simulated.
 5. With a sample running, open **Settings** and choose **Preview update recovery**. This walkthrough shows the order that profiles would reopen. No update runs.
 
 ## Change or remove a sample

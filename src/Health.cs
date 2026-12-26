@@ -128,4 +128,34 @@ internal sealed partial class Health {
     }
     internal string Report()=>ReportTitle+Environment.NewLine+
         string.Join(Environment.NewLine,Fields().Select(item=>item.Name+"    "+item.Value));
+
+    // The package and protocol checks are independent. Windows can still route
+    // thread links to Thread Guard while ChatGPT is missing or updating.
+    internal static string CompatibilityAdvice(Package desktop,Guard guard){
+        string launch;
+        switch(desktop){
+            case Package.Compatible:
+                launch="ChatGPT has the files needed to open profiles.";break;
+            case Package.Missing:
+                launch="Install ChatGPT from the Microsoft Store, then check again.";break;
+            case Package.Incompatible:
+                launch="Finish any ChatGPT update or repair ChatGPT in Windows Settings, then check again.";break;
+            default:
+                launch="Windows could not check ChatGPT. Finish any pending Store update and try again.";break;
+        }
+        string links;
+        switch(guard){
+            case Guard.Default:
+                links="Browser links to threads are blocked. For a reconnect, choose the running profile that started it.";break;
+            case Guard.Registered:
+                links="For reconnects, choose Thread Guard for codex in Default apps. This also blocks browser links to threads.";break;
+            case Guard.Unregistered:
+                links="For reconnects, close the switcher. In setup, choose Repair and enable Thread Guard for Codex links.";break;
+            case Guard.WrongTarget:
+                links="Thread Guard is incomplete or points elsewhere. Check the installation before changing the default.";break;
+            default:
+                links="Windows could not confirm the link handler. Check codex in Default apps.";break;
+        }
+        return launch+Environment.NewLine+links;
+    }
 }

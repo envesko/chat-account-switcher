@@ -53,3 +53,15 @@ python.exe verify/PrivacyCheck.py
 ~~~
 
 Both Windows workflows check the tracked files. Release packaging also checks the installer, ZIP and nested demo files before upload. Review screenshots, text, binary resources and Git history separately. Pattern checks cannot establish authorship, identify every personal detail or clear redistribution rights.
+
+
+## Rehearse delivery offline
+
+After building in a clean checkout, run the same packaging checks as a pull request. The first command creates `release-assets` from the single staged release in `dist`. The second simulates an interrupted upload, recovery and publication checks using temporary copies of those files. Neither command contacts GitHub.
+
+~~~powershell
+python.exe -B release_assets.py stage-local
+python.exe -B verify/DeliveryCheck.py release-assets
+~~~
+
+Keep earlier downloads intact. Use a fresh checkout for another build. See the [release procedure](Release.md) for tag and publication checks.

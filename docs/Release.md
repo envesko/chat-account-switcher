@@ -1,34 +1,32 @@
 # Publish a Windows release
 
-Each published GitHub release, including a pre-release, triggers [Windows release](../.github/workflows/release.yml). GitHub Actions builds **ProfileSetup.exe** for Windows x64 and attaches the unsigned installer, the complete ZIP and two SHA-256 files to that release.
+A new version tag starts the [Windows release workflow](../.github/workflows/release.yml). GitHub Actions builds the unsigned downloads and attaches them to an unpublished draft. A maintainer tests those files and decides when to make them public. The [published event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release) starts a read-only check.
 
-## Prepare the release
+## Before creating a tag
 
-1. Review the feature branch against `development`, verify the integrated build and compare the release diff. Promote through an approved pull request from `development` to `main`. Check the [Windows acceptance matrix](Acceptance.md) and document unresolved limits.
-2. Confirm the GitHub owner, public download address, reporting channel and release maintainers. Protect version tags. Permit the pinned checkout and artifact actions. The build job reads contents. The publish job needs contents write access to attach files.
-3. Confirm published assets can be added to this repository. [Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) lock assets at publication. If this policy applies, use a separately reviewed draft-first workflow before release. Keep existing protections in place.
-4. Create a draft release for the approved commit on `main`. For this preview use **Chat Account Switcher 0.3.0-preview.5** and tag `v0.3.0-preview.5`. Mark it as a pre-release. The tag must match the informational version in [AssemblyInfo.cs](../src/AssemblyInfo.cs).
-5. Lead the notes with the unsigned installer warning, link the [quick start](../QUICKSTART.md), describe the known limitations and state that the assets will appear after verification. Publish the release only after distribution approval.
+1. Review the feature against `development`, check the integrated Windows build and compare the release diff. Promote the reviewed changes from `development` to `main` through an approved pull request.
+2. Confirm the repository address, private reporting channel and release maintainers. Protect `main` and restrict creation, changes and deletion of `v*` tags to trusted maintainers. A tag selects the workflow code that gets draft write access. Leave [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) enabled where available.
+3. Allow the pinned checkout and artifact actions. Ordinary pull request builds need read access only. The release workflow reads Actions metadata. Its draft job also needs contents write access. Keep the build record available through testing and publication.
+4. Review the [release notes](../RELEASE-NOTES.md), [acceptance matrix](Acceptance.md) and [stop conditions](Roadmap.md). Check the installer warning and project links before tagging.
 
-## What runs automatically
+## Create and test the draft
 
-The [published release event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release) starts the workflow. Creating a draft, editing notes or pushing a tag alone does not start it. Ordinary Windows checks remain read-only.
+Create a new version tag on the approved commit in the history of `main`. The tag must match [AssemblyInfo.cs](../src/AssemblyInfo.cs), for example `v0.3.0-preview.5`. The workflow creates the draft and marks preview versions as pre-releases. Leave the generated notes intact.
 
-The build job verifies that the release tag and checkout resolve to the same commit in the history of `main`. It runs `.\release.ps1` on Windows, checks the package manifest and both demo archives, then creates and extracts the full ZIP. The [packaging helper](../release_assets.py) reruns the release verifier and compares the archived installer with the standalone executable byte for byte.
+On Windows the workflow checks the tag, source privacy, delivery logic and application. It verifies the extracted Windows ZIP, compares the installer inside it with the standalone file and checks nested downloads. The only Actions artifact is a small Markdown build record. Its name includes the SHA-256 of the record, which identifies the tag's versioned ZIP, source commit, run and four file hashes. The Windows downloads stay in the draft.
 
-The publish job retrieves those same four files, checks both SHA-256 files and confirms the release ID, tag and commit. It [uploads missing files](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset) to the original release ID, then checks the asset digests GitHub reports. The job summary includes both download hashes.
+Before pressing **Publish release**:
 
-| Asset | Purpose |
-| --- | --- |
-| `ProfileSetup.exe` | Unsigned Windows x64 installer for the current user. |
-| `ProfileSetup.exe.sha256` | Installer checksum. |
-| `ChatAccountSwitcher-0.3.0-preview.5-win-x64.zip` | Installer, guides, screenshots and two offline demo packages. |
-| `ChatAccountSwitcher-0.3.0-preview.5-win-x64.zip.sha256` | Full ZIP checksum. |
+1. Confirm the draft job succeeded for the intended tag and commit. Compare the draft with the build record in that run, including the preview setting, commit, run number and all four hashes.
+2. Download the four draft assets. Check the hashes of the installer, full ZIP and both checksum files against the original record. Extract the ZIP and check its installer again. Test those exact files using the [Windows acceptance matrix](Acceptance.md). Keep the results with the installer hash.
+3. Resolve any release blockers and obtain distribution approval. Publish the existing draft while the build record is still available. Publishing exposes the files immediately. A failing verification job cannot undo publication.
 
-## Confirm delivery
+## After publication
 
-The release page appears before the downloads. Check the completed run and verify all four attachments before announcing the release. Download both packages, compare their hashes with the job summary and share the two full hashes through a separate trusted channel. A matching hash alone cannot identify the publisher. Only use evidence from the exact files distributed.
+The read-only job checks the release ID, tag, source, successful Windows workflow run, independent build record and GitHub asset digests. It never rebuilds or attaches files. Confirm the job passed and verify public downloads before announcing them. Share the installer and ZIP hashes through a separate trusted channel. The build record is evidence of the workflow inputs and outputs. The installer is unsigned and a matching checksum alone cannot identify the publisher.
 
-## Recover a failed run
+## Interrupted uploads
 
-If upload stops partway, rerun the failed publish job while the original artifact is retained. Identical uploads are skipped. If GitHub left an incomplete asset, stop for maintainer review. The workflow never deletes files. A changed tag, wrong release, mismatched digest or unexpected file stops publication. Never overwrite an existing installer. If the original artifact cannot be recovered or a different build is needed, assign a new version and review a new release. Follow the [stop conditions](Roadmap.md) if a profile, browser connection or sign-in is affected.
+If the original ZIP reached the draft, rerun the failed job in **the same Actions run**. It downloads that ZIP, checks it against the build record, recovers the other three files and uploads only missing files. It verifies the draft identity and existing digests before continuing. It never replaces or deletes files.
+
+If the ZIP never arrived, the record expired, an upload is incomplete or a tag, draft, file or digest changed, stop and investigate. Keep a failed draft unpublished. Use a new reviewed version for a replacement build. If verification fails after publication, pause distribution and follow the [release plan](Roadmap.md).
