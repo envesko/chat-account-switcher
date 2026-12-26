@@ -4,15 +4,15 @@ The switcher has no analytics endpoint, automatic report upload or built-in serv
 
 ## What we measured
 
-On December 26, 2026, we took 40 paired readings during five isolated runs of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at those sample times.
+On December 26, 2026, we took 40 paired readings during five isolated runs of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at those sample times. The local installer for this run had SHA-256 `a5eaee4f9fa399e82695ec346a9370a0ba8fe5b44ae879f5693609edf732e2e1`.
 
 | Scenario | Elapsed | Complete TCP/UDP pairs | Longest gap |
 | --- | ---: | ---: | ---: |
-| Native dialogs, including the reconnect picker and recovery | 18.24 s | 9 | 2.11 s |
-| Extracted manager demo | 11.42 s | 5 | 1.98 s |
-| Setup demo through repair and uninstall | 28.87 s | 14 | 2.16 s |
-| Cancel migration | 6.11 s | 2 | 2.06 s |
-| Migrate and restore sample files | 21.02 s | 10 | 2.20 s |
+| Native dialogs, including the reconnect picker and recovery | 22.48 s | 10 | 2.46 s |
+| Extracted manager demo | 11.22 s | 5 | 2.04 s |
+| Setup demo through repair and uninstall | 28.73 s | 14 | 2.07 s |
+| Cancel migration | 5.78 s | 2 | 1.99 s |
+| Migrate and restore sample files | 20.47 s | 9 | 2.34 s |
 
 The [observer](../verify/SocketSample.cs) first detected its own TCP listener and UDP socket on loopback in each run. It then queried Windows for endpoints owned by the process hosting the tested code. It recorded counts and timing, without addresses or packet contents. The two queries in a pair run in sequence. Brief connections between readings can go unseen.
 
@@ -26,7 +26,7 @@ The launcher checks the installed Microsoft Store package, reads the chosen prof
 
 For a compatibility check the launcher runs the installed Codex helper with temporary folders. It exchanges startup messages through local input and output streams. The model address for the check is a loopback address on this PC. The check disables analytics and startup update checks for that helper process. Those settings do not change your normal ChatGPT sessions.
 
-Source [Launcher.cs](../src/Launcher.cs#L345-L445).
+Sources [launcher checks](../src/Launcher.cs#L356-L468) and [Windows account checks](../src/AccountProcesses.cs).
 
 ## When a browser returns to the app
 

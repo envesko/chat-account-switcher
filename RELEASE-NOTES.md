@@ -11,6 +11,7 @@ Unsigned developer preview for Windows x64. Use a disposable Windows account for
 - Use Tab to reach the icon and color choices. Move between choices with the arrow keys. Refresh with F5 without losing your place in the profile list.
 - The editor gives a reason when it rejects a profile name. Keyboard focus and highlighted text are easier to see. The reconnect picker describes which profile will receive the connection.
 - The Windows test tools now check the exact release installer before starting a guest. The package includes offline demos, screenshots with fictional profiles and a private reporting guide.
+- Launch and update recovery check which Windows account owns each ChatGPT process. A pending archive or removal checks again after a launch. Uninstall keeps shortcuts with edited icons. Setup recovery protects a Thread Guard handler selected in Windows.
 
 ## Compatibility and limits
 
@@ -20,6 +21,6 @@ Use a fresh installation for this preview. Upgrades between preview versions are
 
 ## Test coverage
 
-In a disposable Windows guest, two signed-out windows ran side by side. Both returned after a manually deployed, Store-signed ChatGPT update. The third profile stayed closed. We also checked synthetic browser returns, repair, uninstall through Windows Settings and reinstall with retained sample data. See the [tested installer and results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md) and [network measurements](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md).
+An earlier build ran two signed-out windows side by side in a disposable Windows guest. Both returned after a manually deployed, Store-signed ChatGPT update. The third profile stayed closed. The guest also covered synthetic browser returns, repair, removal through Windows Settings and reinstall with retained sample data. The process and setup changes above came later. See the [tested installer and results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md) and [network measurements](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md).
 
 A dedicated standard account, real sign-ins and provider reconnects, automatic delivery through Microsoft Store, Narrator and mixed-display use still need verification. The [quick start](QUICKSTART.md) covers manual recovery, repair and uninstall. Uninstall preserves local profile data and sign-ins.

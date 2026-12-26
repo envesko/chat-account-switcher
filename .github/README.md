@@ -23,7 +23,7 @@ Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same rele
 
 The switcher starts the installed app with separate local folders. It has no analytics or automatic report upload. ChatGPT Desktop, your browser, connected services and the Microsoft Store still use the network.
 
-Windows reported no TCP or UDP endpoints in **40 paired readings** across five isolated tests of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
+In five isolated tests of the preview, Windows reported no TCP or UDP endpoints in **40 paired readings** of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
 
 When you choose Thread Guard as the Windows handler for Codex links, a reconnect can include a private authorization code. The picker checks the running window again before passing the link to Desktop. Thread Guard records the latest time, category and outcome without the full link or code. It blocks direct links to individual Codex threads.
 
@@ -42,7 +42,7 @@ Profiles share one Windows login. Anyone who can use that login may be able to o
 
 Check your installation in **Settings > Setup guide > Connection check**. If a Store update interrupts a launch, follow the [recovery guide](../SUPPORT.md#after-a-chatgpt-update).
 
-In a disposable Windows guest, two signed-out profiles opened side by side and reopened after a manually deployed, Store-signed ChatGPT update. Repair restored missing shortcuts. Removing the switcher through Windows Settings preserved the sample profiles. Separate checks covered keyboard navigation and the information available to screen readers.
+An earlier build opened two signed-out profiles side by side in a disposable Windows guest. Both reopened after a manually deployed, Store-signed ChatGPT update. Repair restored missing shortcuts. Uninstalling through Windows Settings preserved the sample profiles. The preview includes later changes to Windows account checks, launching and setup. Separate checks covered keyboard navigation and the information available to screen readers.
 
 Real sign-ins, live provider reconnects, a dedicated standard account, Store delivery, Narrator and mixed-display use remain unverified. See [which installer we tested](../docs/Acceptance.md), [accessibility results](../docs/Accessibility.md) and the [release plan](../docs/Roadmap.md).
 

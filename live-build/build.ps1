@@ -7,7 +7,7 @@ try {
     $compiler=Join-Path (Split-Path (Get-Command dotnet.exe).Source) "sdk\$sdk\Roslyn\bincore\csc.dll"
     $common=@('/nologo','/target:winexe','/platform:x64','/deterministic','/optimize+','/define:NATIVE','/nostdlib',"/lib:$fx",'/win32manifest:..\profiles.manifest','/win32icon:..\assets\App.ico',
         '/r:mscorlib.dll,System.dll,System.Core.dll,System.Management.dll,System.Drawing.dll,System.Windows.Forms.dll,System.Xml.dll,System.Web.Extensions.dll',
-        'AssemblyInfo.cs','Artwork.cs','Style.cs','Glass.cs','ProfileMenu.cs','Controls.cs','ProfileUI.cs','RecoveryWindow.cs','Integration.cs','Profiles.cs','Catalog.cs','Links.cs','Dispatch.cs','Editor.cs','Guide.cs','Health.cs','PackageProbe.cs','Taskbar.cs','Manager.cs','ThreadGuard.cs')
+        'AssemblyInfo.cs','Artwork.cs','Style.cs','Glass.cs','ProfileMenu.cs','Controls.cs','ProfileUI.cs','RecoveryWindow.cs','Integration.cs','Profiles.cs','Catalog.cs','Links.cs','Dispatch.cs','Editor.cs','Guide.cs','Health.cs','PackageProbe.cs','Taskbar.cs','AccountProcesses.cs','Manager.cs','ThreadGuard.cs')
     New-Item -Path ..\live-build\bin -ItemType Directory -Force | Out-Null
     dotnet $compiler @common /main:IsolatedCodex /out:..\live-build\bin\ChatDual.exe Launcher.cs
     if($LASTEXITCODE){throw 'Launcher compile failed'}

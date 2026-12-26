@@ -266,23 +266,26 @@ internal sealed class Catalog {
         p.Original=Serialize(p);
         return p;
     }
-    public void Update(Profile profile) {
+    public void Update(Profile profile,Action<Profile> beforeArchive=null) {
         var copy=profile.Copy();
         Change(doc=>{
             Validate(copy);
             int index=doc.Profiles.FindIndex(x=>x.Id==copy.Id);
             if(index<0 || copy.Original!=doc.Profiles[index].Original)
                 throw new InvalidOperationException("The profile changed. Refresh before saving.");
+            if(copy.Archived && !doc.Profiles[index].Archived)beforeArchive?.Invoke(doc.Profiles[index]);
             doc.Profiles[index]=copy;
             CheckUnique(doc,copy);
         });
         profile.Original=Serialize(copy);
     }
     // Unregister only. Profile folders, local history and sign-ins remain intact.
-    public void Remove(string id) {
+    public void Remove(string id,Action<Profile> beforeRemove=null) {
         Change(doc=>{
-            if(doc.Profiles.RemoveAll(p=>p.Id==id)!=1)
-                throw new InvalidOperationException("This profile is no longer registered.");
+            var current=doc.Profiles.SingleOrDefault(p=>p.Id==id);
+            if(current==null)throw new InvalidOperationException("This profile is no longer registered.");
+            beforeRemove?.Invoke(current);
+            doc.Profiles.Remove(current);
         });
     }
 }

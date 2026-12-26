@@ -12,6 +12,8 @@ Pause distribution if an account crosses profiles, a callback goes to the wrong 
 
 ## Wider release
 
+Check Windows taskbar resource use over repeated launches and exits. The launcher avoids rewriting unchanged window properties. ChatGPT owns the window and can close it after the launcher exits, so the switcher cannot reliably clear the properties before close. Windows may retain resources for those properties.
+
 Review installation failures and usability feedback. Record supported configurations and unresolved limits against the candidate people will download. Recheck package detection and recovery whenever ChatGPT Desktop changes its Windows package.
 
 Code signing and general upgrades between switcher releases remain deferred. The first developer preview requires neither an update service nor telemetry.

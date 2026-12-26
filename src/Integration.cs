@@ -144,7 +144,7 @@ internal sealed class Integration {
         if(before!=null) {
             bool owned=simulate?File.ReadAllText(path)==contents:false;
 #if NATIVE
-            if(!simulate)owned=NativeLink(path,target,icon,description,false);
+            if(!simulate)owned=NativeLink(path,target,enabled?null:icon,description,false);
 #endif
             if(!owned) {
                 if(enabled)throw new IOException("A different shortcut is already using “"+Path.GetFileNameWithoutExtension(path)+"”. Choose another name.");
@@ -174,9 +174,15 @@ internal sealed class Integration {
             Type type=link.GetType();
             string Get(string key)=>(string)type.InvokeMember(key,BindingFlags.GetProperty,null,link,null);
             void Set(string key,string value)=>type.InvokeMember(key,BindingFlags.SetProperty,null,link,new object[]{value});
-            if(!create)
-                return Get("Description")==description && Paths.Equals(Get("TargetPath"),target) &&
-                       string.IsNullOrEmpty(Get("Arguments"));
+            if(!create){
+                if(Get("Description")!=description || !Paths.Equals(Get("TargetPath"),target) ||
+                   !string.IsNullOrEmpty(Get("Arguments")))return false;
+                if(icon==null)return true;
+                string location=Get("IconLocation")??"";
+                int comma=location.LastIndexOf(',');
+                return comma>0 && location.Substring(comma+1).Trim()=="0" &&
+                       Paths.Equals(location.Substring(0,comma).Trim().Trim('"'),icon);
+            }
             Set("TargetPath",target);
             Set("WorkingDirectory",Path.GetDirectoryName(target));
             Set("Description",description);

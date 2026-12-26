@@ -51,12 +51,21 @@ internal static class SetupRegistry {
             throw new InvalidOperationException("Thread Guard still opens Codex links. In Windows Settings, open Apps, then Default apps. Choose another app for Codex links and try again.");
     }
 
+#if SETUP_TESTS && !SETUP_NATIVE
+    internal static string SampleDefault;
+#endif
+    internal static void CheckGuardRemoval(){
+#if SETUP_NATIVE
+        CheckDefault(TaskbarProfile.Handler(20));
+#elif SETUP_TESTS
+        CheckDefault(SampleDefault);
+#endif
+    }
+
     internal static void Plan(SetupPlan plan,bool wasInstalled,bool hadGuard,bool removing,
                               bool guard,string version,string previousVersion) {
         bool register=guard && !removing;
-#if SETUP_NATIVE
-        if(!plan.Preview && hadGuard && !register)CheckDefault(TaskbarProfile.Handler(20));
-#endif
+        if(hadGuard && !register)CheckGuardRemoval();
         string title=SetupPayload.NameFor(version);
         string priorTitle=wasInstalled?SetupPayload.NameFor(previousVersion):title;
         string guardName=title+GuardSuffix;

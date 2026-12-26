@@ -26,11 +26,18 @@ public static class TaskbarProfile {
  var id=typeof(Store).GUID; Store s; Marshal.ThrowExceptionForHR(SHGetPropertyStoreForWindow(h,ref id,out s));return s;
  }
  public static string Read(IntPtr h,uint n){
- var s=Open(h);var key=new Key(n);Value v;
- try{s.GetValue(ref key,out v);try{return v.type==31?Marshal.PtrToStringUni(v.ptr):"";}finally{PropVariantClear(ref v);}}
+ var s=Open(h);
+ try{return Read(s,n);}
  finally{Marshal.ReleaseComObject(s);}
  }
+ static string Read(Store s,uint n){
+ var key=new Key(n);Value v;
+ s.GetValue(ref key,out v);
+ try{return v.type==31?Marshal.PtrToStringUni(v.ptr):"";}finally{PropVariantClear(ref v);}
+ }
  static void Set(Store s,uint n,string text){
+ // Refocusing a window must not keep rewriting its taskbar properties.
+ if(Read(s,n)==text)return;
  var key=new Key(n); var v=new Value{type=31,ptr=Marshal.StringToCoTaskMemUni(text)};
  try{s.SetValue(ref key,ref v);}finally{PropVariantClear(ref v);}
  }

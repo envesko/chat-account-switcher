@@ -31,8 +31,8 @@ try {
     $fx=Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319'
     $sdk=(& dotnet --version).Trim()
     $compiler=Join-Path (Split-Path (Get-Command dotnet.exe).Source) "sdk\$sdk\Roslyn\bincore\csc.dll"
-    $refs='/r:mscorlib.dll,System.dll,System.Drawing.dll,System.Core.dll,System.Web.Extensions.dll,System.Xml.dll'
-    $files='src\PackageProbe.cs','src\Artwork.cs','src\Integration.cs','src\Catalog.cs','src\Taskbar.cs','setup\SetupPlan.cs','setup\MaintenanceCleanup.cs','setup\SetupRegistry.cs','setup\SetupModel.cs','setup\LegacyBuild.cs'
+    $refs='/r:mscorlib.dll,System.dll,System.Drawing.dll,System.Core.dll,System.Web.Extensions.dll,System.Xml.dll,System.Management.dll'
+    $files='src\PackageProbe.cs','src\Artwork.cs','src\Integration.cs','src\Catalog.cs','src\Taskbar.cs','src\AccountProcesses.cs','setup\SetupPlan.cs','setup\MaintenanceCleanup.cs','setup\SetupRegistry.cs','setup\SetupModel.cs','setup\LegacyBuild.cs'
     dotnet $compiler /nologo /nostdlib /platform:x64 /target:exe /main:GuestFixture '/define:NATIVE;SETUP_NATIVE' "/lib:$fx" $refs @res @files "/out:$work\input\GuestFixture.exe" "$trial\*.cs"
     if($LASTEXITCODE){throw 'Guest harness did not compile.'}
     "Built for guest fixture only, candidate $digest"

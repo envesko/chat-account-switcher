@@ -30,6 +30,8 @@ try {
         Copy-Item -LiteralPath '.\artifacts\WindowCheck.exe' -Destination $folder
         & "$folder\WindowCheck.exe" preview "$here\artifacts\preview-flow"
     }else{
+        & .\artifacts\WindowCheck.exe timeout-probe "$here\artifacts\timeout"
+        if($LASTEXITCODE){throw 'Private test timeout cleanup failed'}
         & .\artifacts\WindowCheck.exe $guard "$here\artifacts\candidate"
     }
     if($LASTEXITCODE){throw "Window check failed with exit code $LASTEXITCODE"}

@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 #if SETUP_NATIVE
-using System.Diagnostics;
 using System.Threading;
 #endif
 
@@ -152,18 +151,7 @@ internal sealed class LegacyLease : IDisposable {
         }catch{Dispose();throw;}
     }
     internal static void Check(string root){
-        string prefix=root+Path.DirectorySeparatorChar;
-        foreach(var name in new[]{"ThreadGuard","ProfileManager","ChatDual","Recovery"}){
-            foreach(var app in Process.GetProcessesByName(name)){
-                using(app){
-                    if(app.HasExited)continue;
-                    string path;
-                    try{path=app.MainModule.FileName;}
-                    catch(InvalidOperationException){if(app.HasExited)continue;throw;}
-                    if(path.StartsWith(prefix,StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException(Busy);
-                }
-            }
-        }
+        if(AccountProcesses.LegacyBusy(root))throw new InvalidOperationException(Busy);
     }
     public void Dispose(){
         while(held.Count>0){

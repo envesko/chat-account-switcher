@@ -19,7 +19,7 @@ try{
         if($app.VersionInfo.ProductVersion -cne $version -or $app.VersionInfo.ProductName -cne 'Chat Account Switcher for Windows'){throw "Rebuild $name first."}
         "/resource:live-build\bin\$name,Payload.$name"
     }
-    dotnet $compiler @common @base @resources /r:System.Management.dll src\ThreadGuard.cs src\Taskbar.cs /target:winexe /main:SetupApp '/define:NATIVE;SETUP_NATIVE' /out:setup-bin\ProfileSetup.exe
+    dotnet $compiler @common @base @resources /r:System.Management.dll src\ThreadGuard.cs src\Taskbar.cs src\AccountProcesses.cs /target:winexe /main:SetupApp '/define:NATIVE;SETUP_NATIVE' /out:setup-bin\ProfileSetup.exe
     if($LASTEXITCODE){throw 'Native setup compilation failed.'}
     foreach($name in 'ProfileSetup.exe','ProfileSetupPreview.exe'){
         $path=(Get-Item -LiteralPath "setup-bin\$name").FullName

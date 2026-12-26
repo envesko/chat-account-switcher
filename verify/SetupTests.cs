@@ -70,6 +70,13 @@ internal static partial class SetupTests {
         catch(SetupPlan.SimulatedExit){}
         var restart=new SetupService(root,new SetupPayload());
         Need(restart.Inspect().Interrupted && read.ReadValue(apps,guard)!=null,"recovery screen lost");
+        var advertised=State(root);
+        SetupRegistry.SampleDefault="Envesko.ChatGPT.ThreadGuard";
+        try{
+            Reject(()=>Run(restart,SetupAction.Recover),"rollback of the selected Windows handler");
+            Need(restart.Inspect().Interrupted && State(root).SequenceEqual(advertised),
+                "rollback changed selected handler or discarded recovery data");
+        }finally{SetupRegistry.SampleDefault=null;}
         Run(restart,SetupAction.Recover);
         Need(!restart.Inspect().Installed && State(root).Length==0,"recovery left registered values, launchers or shortcuts");
         var prior=new SetupService(root,new SetupPayload("0.2.0-preview.1"));
@@ -116,7 +123,9 @@ internal static partial class SetupTests {
         try{Run(current,SetupAction.Upgrade);throw new Exception("registration change was not exercised");}
         catch(SetupPlan.SimulatedExit){}
         current.AfterWrite=null;
-        Run(current,SetupAction.Recover);
+        SetupRegistry.SampleDefault="Envesko.ChatGPT.ThreadGuard";
+        try{Run(current,SetupAction.Recover);}
+        finally{SetupRegistry.SampleDefault=null;}
         Need(State(root).SequenceEqual(before),"app name recovery lost original settings");
         Run(current,SetupAction.Upgrade);
         Run(current,SetupAction.Repair);

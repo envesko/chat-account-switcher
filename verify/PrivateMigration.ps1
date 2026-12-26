@@ -55,7 +55,7 @@ foreach($relative in $inputs){
         }
         'setup\LegacyBuild.cs' {
             $s=Edit-PrivateSource $s 'new Mutex(false,name)' 'new Mutex(false,PrivateMigration.Scope(name))'
-            $s=Edit-PrivateSource $s 'Process.GetProcessesByName(name)' 'Array.Empty<Process>()'
+            $s=Edit-PrivateSource $s 'if(AccountProcesses.LegacyBusy(root))throw new InvalidOperationException(Busy);' ''
         }
         'setup\SetupRegistry.cs' {
             $s=Edit-PrivateSource $s 'TaskbarProfile.Handler(' 'PrivateMigration.SelectedHandler(' 3
@@ -70,7 +70,7 @@ foreach($relative in $inputs){
             $s=Edit-PrivateSource $s 'Registry.CurrentUser.' 'PrivateMigration.Hive.' 4
         }
     }
-    if(($s.Replace('SetupRegistry.','')) -match '\bRegistry\.|RegistryKey\.OpenBaseKey|HKEY_CURRENT_USER|SHChangeNotify|GetProcessesByName|GetFolderPath\((?!Environment.SpecialFolder.System\))'){
+    if(($s.Replace('SetupRegistry.','')) -match '\bRegistry\.|RegistryKey\.OpenBaseKey|HKEY_CURRENT_USER|SHChangeNotify|GetProcessesByName|AccountProcesses\.|Win32_Process|GetFolderPath\((?!Environment.SpecialFolder.System\))'){
         throw "Unscoped Windows integration in $relative"
     }
     if($relative -notin 'src\PackageProbe.cs','setup\MaintenanceCleanup.cs' -and $s.Contains('Process.Start(')){throw "Unexpected launch in $relative"}

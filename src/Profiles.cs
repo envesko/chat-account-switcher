@@ -73,8 +73,7 @@ internal sealed class Profiles {
     internal void Save(Profile change) {
         var old=Current(change.Id);
         if(old==null)throw new InvalidOperationException("This profile has changed. Refresh the list and try again.");
-        if(change.Archived && !old.Archived)RequireClosed(old);
-        Store.Update(change);
+        Store.Update(change,RequireClosed);
         try {links.Sync(Current(change.Id),old);}
         catch { old.Original=change.Original; Store.Update(old);throw; }
     }
@@ -84,12 +83,16 @@ internal sealed class Profiles {
         links.Sync(current,current);
     }
     internal void Remove(Profile p) {
-        var old=Current(p.Id);
-        if(old==null || old.Original!=p.Original)throw new InvalidOperationException("This profile has changed. Refresh and try again.");
-        RequireClosed(old);
-        links.Sync(null,old);
-        try { Store.Remove(old.Id); }
-        catch { links.Sync(old);throw; }
+        Profile detached=null;
+        try {
+            Store.Remove(p.Id,current=>{
+                if(current.Original!=p.Original)throw new InvalidOperationException("This profile has changed. Refresh and try again.");
+                RequireClosed(current);
+                links.Sync(null,current);
+                detached=current;
+            });
+        }
+        catch { if(detached!=null)links.Sync(detached);throw; }
     }
     void RequireClosed(Profile p){
         if(!p.Archived && Status(p).Status!=ProfileStatus.Closed)
@@ -101,12 +104,8 @@ internal sealed class Profiles {
         // Without a trusted profile folder we cannot use its desktop.pid to
         // establish which window owns it. Never close any running application.
 #if NATIVE
-        foreach(string name in new[]{"ChatDual","ChatGPT"}){
-            var running=System.Diagnostics.Process.GetProcessesByName(name);
-            foreach(var process in running)process.Dispose();
-            if(running.Length!=0)
-                throw new InvalidOperationException("We can’t verify which windows use this folder. Try again when ChatGPT and its launchers have closed.");
-        }
+        if(AccountProcesses.AnyLauncherOrDesktop())
+            throw new InvalidOperationException("We can’t verify which windows use this folder. Try again when ChatGPT and its launchers have closed.");
 #else
         if(endpoint(p).Inspect().Status!=ProfileStatus.Closed)
             throw new InvalidOperationException("Close the sample before forgetting it.");

@@ -90,7 +90,9 @@ internal sealed class SetupPlan {
         if(before!=null){
             bool owned=before==Integration.Digest(mock);
 #if SETUP_NATIVE
-            owned=Integration.NativeLink(path,target,icon,description,false);
+            // Repair keeps a matching shortcut as-is. Removal also requires
+            // the original icon so a user's customization survives uninstall.
+            owned=Integration.NativeLink(path,target,wanted?null:icon,description,false);
 #endif
             if(!owned){
                 if(wanted)throw new InvalidOperationException("A shortcut named “"+title+"” already belongs to another app. Rename that shortcut and try again.");
@@ -255,15 +257,22 @@ internal sealed class SetupPlan {
             catch(IOException){}
             catch(UnauthorizedAccessException){}
         }
+        bool retiresGuard=false;
         foreach(var c in journal.Steps){
             var value=Current(c);
             if(value!=c.Before && value!=c.After)
                 throw new InvalidOperationException("A file changed since setup stopped. Recovery left that change in place. Keep the setup record for review.");
+            if(value!=null && c.Before==null && (c.Key==SetupRegistry.GuardCommand ||
+               string.Equals(c.PathName,Path.Combine(InstallDir,"ThreadGuard.exe"),StringComparison.OrdinalIgnoreCase)))
+                retiresGuard=true;
             if(c.Key==null && c.Before!=null){
                 var bytes=Convert.FromBase64String(journal.Originals[c.Before]);
                 if(Integration.Digest(bytes)!=c.Before)throw new InvalidDataException("Incomplete setup backup.");
             }
         }
+        // A Windows default chosen after the interruption is outside the
+        // journal. Keep the entire installation and journal intact for retry.
+        if(retiresGuard)SetupRegistry.CheckGuardRemoval();
         foreach(var c in journal.Steps.AsEnumerable().Reverse()){
             var value=Current(c);
             if(value==c.Before)continue;

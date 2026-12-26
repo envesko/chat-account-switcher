@@ -28,6 +28,7 @@ internal static partial class WindowCheck {
     [DllImport("kernel32",SetLastError=true,CharSet=CharSet.Unicode)]
     static extern bool CreateProcess(string app,StringBuilder args,IntPtr ps,IntPtr ts,bool inherit,int flags,IntPtr env,string cwd,ref Startup startup,out Child child);
     [DllImport("kernel32")]static extern int WaitForSingleObject(IntPtr h,int ms);
+    [DllImport("kernel32",SetLastError=true)]static extern bool TerminateProcess(IntPtr h,uint exitCode);
     [DllImport("kernel32")]static extern bool GetExitCodeProcess(IntPtr h,out int code);
     [DllImport("kernel32")]static extern bool CloseHandle(IntPtr h);
     [DllImport("user32")]static extern bool CloseDesktop(IntPtr desktop);
@@ -173,10 +174,21 @@ internal static partial class WindowCheck {
         Console.WriteLine("Verified "+checks+" native caption, accessibility, visibility and pixel checks. Mismatches "+mismatches);
         return mismatches==0?0:1;
     }
+    // This handle comes directly from CreateProcess. Never reopen a PID or
+    // terminate any other program when a private desktop check fails.
+    static void StopChild(IntPtr process){
+        int state=WaitForSingleObject(process,0);
+        if(state==0)return;
+        if(state!=258)throw new InvalidOperationException("Could not check the test process.");
+        if(!TerminateProcess(process,4) && WaitForSingleObject(process,0)!=0)
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        if(WaitForSingleObject(process,5000)!=0)throw new TimeoutException("Test process did not stop.");
+    }
     [STAThread] static int Main(string[] args){
         if(args.Length==3){
             var actual=new StringBuilder(256);
             if(!args[2].StartsWith("ProfilesTest") || !GetUserObjectInformation(GetThreadDesktop(GetCurrentThreadId()),2,actual,512,out int bytes) || actual.ToString()!=args[2])return 5;
+            if(args[0]=="timeout-probe"){Thread.Sleep(5000);return 7;}
             using(var report=File.CreateText(args[1]+".txt")){
                 Console.SetOut(report);
                 try{
@@ -188,8 +200,9 @@ internal static partial class WindowCheck {
             }
         }
         if(args.Length!=2)return 8;
+        bool probe=args[0]=="timeout-probe";
 #if SOCKET_SAMPLE
-        CheckSocketCounters();
+        if(!probe)CheckSocketCounters();
 #endif
         string name="ProfilesTest"+Guid.NewGuid().ToString("N");
         var isolated=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,0x87,IntPtr.Zero);
@@ -202,10 +215,21 @@ internal static partial class WindowCheck {
                 Console.WriteLine("Test desktop startup failed "+Marshal.GetLastWin32Error());return 3;
             }
             try{
+                bool timedOut;
+                try{
 #if SOCKET_SAMPLE
-                SampleChild(child,args[0]);
+                    if(!probe)SampleChild(child,args[0]);
 #endif
-                if(WaitForSingleObject(child.process,60000)!=0)return 4;
+                    timedOut=WaitForSingleObject(child.process,probe?200:60000)!=0;
+                }finally{StopChild(child.process);}
+                if(probe){
+                    if(!timedOut || WaitForSingleObject(child.process,0)!=0 ||
+                        !GetExitCodeProcess(child.process,out int code) || code!=4){
+                        Console.WriteLine("Timed out test child did not exit with the cleanup code.");return 9;
+                    }
+                    Console.WriteLine("Verified private test child cleanup after timeout.");return 0;
+                }
+                if(timedOut)return 4;
                 if(!GetExitCodeProcess(child.process,out int result))return 6;
                 if(File.Exists(args[1]+".txt"))Console.WriteLine(File.ReadAllText(args[1]+".txt"));
                 Console.WriteLine("Test process code "+result);return result;

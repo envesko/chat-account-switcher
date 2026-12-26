@@ -9,7 +9,7 @@ try {
     if (!(Test-Path -LiteralPath $compiler)) { throw 'Install the .NET SDK with Roslyn.' }
     $refs = @('/nologo','/platform:x64','/deterministic','/nostdlib',"/lib:$fx",'/r:mscorlib.dll,System.dll,System.Core.dll,System.Drawing.dll,System.Windows.Forms.dll,System.Xml.dll,System.Web.Extensions.dll')
     $offline = @('src\AssemblyInfo.cs','src\Glass.cs','src\ProfileMenu.cs','src\Controls.cs','src\Artwork.cs','src\Style.cs','src\ProfileUI.cs','src\RecoveryWindow.cs','src\Integration.cs','src\Profiles.cs','src\Catalog.cs','src\Links.cs','src\Dispatch.cs','src\Editor.cs','src\Guide.cs','src\Health.cs','src\PackageProbe.cs','src\Manager.cs')
-    $native = @('/r:System.Management.dll','src\ThreadGuard.cs','src\Recovery.cs','src\Launcher.cs','src\Taskbar.cs')
+    $native = @('/r:System.Management.dll','src\ThreadGuard.cs','src\Recovery.cs','src\Launcher.cs','src\Taskbar.cs','src\AccountProcesses.cs')
     New-Item -ItemType Directory -Force -Path artifacts,preview | Out-Null
     dotnet $compiler @refs @offline @native /target:library /define:NATIVE /out:artifacts\Native.dll
     if ($LASTEXITCODE) { throw 'Windows integration build failed.' }

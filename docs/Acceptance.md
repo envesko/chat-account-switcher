@@ -2,7 +2,9 @@
 
 ## 0.3.0-preview.5
 
-On December 26, 2026, we tested the unsigned x64 installer built from `a40ccd4f386be1d1af08988df5e4d57daeb21715`. Compare this SHA-256 with the installer you download before applying any of the guest results to it. A matching version number alone is insufficient.
+### Earlier Windows guest run
+
+On December 26, 2026, we tested an earlier unsigned x64 installer built from `a40ccd4f386be1d1af08988df5e4d57daeb21715`. Its SHA-256 is below. The public build includes later changes to process checks, launching and setup. The guest results apply only to this earlier file.
 
 ~~~text
 b1fa5357495fd90eee44bcc8761e8b958486bc02a8bddd1ef5e36c60fb3afb1e
@@ -23,6 +25,8 @@ The disposable guest ran Windows build 26100. The switcher ran with a limited to
 
 - Three archived builds passed local migration and restoration checks with sample data. Their binaries and private fixtures are excluded from the public source. Test a live legacy default handler separately.
 - On Windows build 26300, 935 native window checks passed, including 35 [Windows accessibility and keyboard checks](Accessibility.md). Narrator, real Windows contrast themes and mixed-scale displays still need hands-on checks.
+- Windows confirmed the owner of the test process. Simulated rows covered two Windows accounts, inaccessible processes and a second session for the same account. A real fast user switch remains untested.
+- A sample launch overlapping archive or removal kept the profile listed. Recovery refused to remove a simulated default handler. A real Windows shortcut with a changed icon failed the removal check and remained eligible for repair.
 - The [endpoint measurements](Traffic.md#what-we-measured) cover offline demos and native dialogs. They exclude ChatGPT, browsers and live reconnects.
 
 See the [release plan](Roadmap.md) and [Windows guest instructions](GuestTesting.md). Keep the [accessibility evidence](Accessibility.md) with the results.

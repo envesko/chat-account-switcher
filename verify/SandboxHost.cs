@@ -16,7 +16,6 @@ internal static partial class WindowCheck {
     [DllImport("user32")] static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr window,out uint pid);
     [DllImport("user32",CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr window,int msg,IntPtr len,StringBuilder data,int flags,int ms,out IntPtr result);
-    [DllImport("kernel32",SetLastError=true)] static extern bool TerminateProcess(IntPtr process,uint code);
 
     static bool Explain(IntPtr window,IntPtr arg) {
         GetWindowThreadProcessId(window,out uint pid);

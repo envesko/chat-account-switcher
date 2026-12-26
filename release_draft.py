@@ -104,6 +104,17 @@ def existing(tag):
     return matches[0] if matches else None
 
 
+def check_asset(name, item, digest, *, draft):
+    state = item.get("state")
+    if state == "starter" or item.get("size") == 0:
+        kind = "starter" if state == "starter" else "zero-byte"
+        action = ("Keep the draft unpublished. Use a new reviewed version and tag."
+                  if draft else "Pause distribution and follow the release plan.")
+        raise ValueError(f"A {kind} asset reserves {name}. Do not replace or delete it. {action}")
+    require(state == "uploaded" and item.get("digest") == "sha256:" + digest,
+            f"GitHub could not verify {name}. Do not replace an existing asset.")
+
+
 def inspect_release(release_id, tag, commit, *, draft, run=None):
     require(str(release_id).isdigit(), "Expected a release ID.")
     current = github(f"releases/{release_id}")
@@ -126,8 +137,7 @@ def inspect_release(release_id, tag, commit, *, draft, run=None):
     require(len(assets) == len(current["assets"]) and assets.keys() <= hashes.keys(),
             "Unexpected or duplicate release asset.")
     for name, item in assets.items():
-        require(item["state"] == "uploaded" and item.get("digest") == "sha256:" + hashes[name],
-                f"GitHub could not verify {name}. Do not replace an existing asset.")
+        check_asset(name, item, hashes[name], draft=draft)
     if not draft:
         require(assets.keys() == hashes.keys(), "Published downloads are incomplete.")
     return hashes, assets
@@ -175,8 +185,8 @@ def prepare(tag, commit, run, prior_id):
         require(hashes == recorded, "The files differ from the original draft.")
         if name not in assets:
             result = github(f"releases/{release_id}/assets", asset=OUT / name)
-            require(result["name"] == name and result.get("digest") == "sha256:" + hashes[name],
-                    "GitHub did not confirm the uploaded file.")
+            require(result.get("name") == name, "GitHub did not confirm the uploaded file.")
+            check_asset(name, result, hashes[name], draft=True)
     recorded, assets = inspect_release(release_id, tag, commit, draft=True, run=run)
     require(recorded == hashes and assets.keys() == hashes.keys(), "Incomplete release draft.")
     return hashes

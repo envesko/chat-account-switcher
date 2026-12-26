@@ -102,15 +102,24 @@ def exercise(root, source):
             assert list(api.uploads) == [archive]
         else:
             raise AssertionError("Missing upload interruption.")
-        folder.rename(root / "initial")
         api.interrupt = False
+        starter = dict(name=archive + ".sha256", id=2, state="starter", size=0, digest=None)
+        with patch.dict(api.record, {"assets": api.record["assets"] + [starter.copy()]}):
+            rejected("starter asset reserves " + starter["name"], lambda: release.resume(tag, commit, run))
+            rejected("Keep the draft unpublished", lambda: release.prepare(tag, commit, run, "42"))
+            download.assert_not_called()
+            assert api.record["draft"] and api.record["assets"][-1] == starter
+            assert api.uploads == {archive: files[archive]}
+
+        folder.rename(root / "initial")
         rejected("different build", lambda: release.resume(tag, commit, "999"))
         with patch.dict(api.record, {"assets": []}):
             rejected("original ZIP", lambda: release.resume(tag, commit, run))
         with patch.object(release, "download_zip", return_value=b"changed"):
             rejected("Stored ZIP", lambda: release.resume(tag, commit, run))
         prior = release.resume(tag, commit, run)
-        assert prior == "42" and download.call_count == 1
+        assert prior == "42"
+        download.assert_called_once_with(api.record["assets"][0])
         assert {item.name: item.read_bytes() for item in folder.iterdir()} == files
         rejected("original release draft", lambda: release.prepare(tag, commit, run, "43"))
         rejected("appeared", lambda: release.prepare(tag, commit, run, ""))
@@ -138,6 +147,9 @@ def exercise(root, source):
         rejected("Unexpected Windows build run", published)
         api.conclusion = "success"
         assert published()[0] == expected
+        for incomplete in ({"state": "starter"}, {"size": 0}):
+            with patch.dict(api.record["assets"][0], incomplete):
+                rejected("Pause distribution", published)
         with patch.dict(api.artifacts[0], {"expired": True}):
             rejected("independent Actions", published)
         changed = dict(hashes, **{INSTALLER: "a" * 64})

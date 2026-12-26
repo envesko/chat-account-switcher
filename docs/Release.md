@@ -27,6 +27,8 @@ The read-only job checks the release ID, tag, source, successful Windows workflo
 
 ## Interrupted uploads
 
-If the original ZIP reached the draft, rerun the failed job in **the same Actions run**. It downloads that ZIP, checks it against the build record, recovers the other three files and uploads only missing files. It verifies the draft identity and existing digests before continuing. It never replaces or deletes files.
+Check the draft after a failed upload. **Stop if GitHub reports `starter` or zero bytes for any asset.** The incomplete upload still reserves the filename. Do not retry the upload, replace or delete the asset, or publish the draft. Keep the tag and build record intact for review.
 
-If the ZIP never arrived, the record expired, an upload is incomplete or a tag, draft, file or digest changed, stop and investigate. Keep a failed draft unpublished. Use a new reviewed version for a replacement build. If verification fails after publication, pause distribution and follow the [release plan](Roadmap.md).
+If the original ZIP uploaded successfully and every other file is either verified or absent, rerun the failed job in **the same Actions run**. It downloads that ZIP, checks it against the build record, recovers the other three files and uploads only missing files. It verifies the draft identity and existing digests before continuing. It never replaces or deletes files.
+
+If the ZIP never arrived, the record expired, an upload is incomplete or a tag, draft, file or digest changed, stop and investigate. Keep a failed draft unpublished. Use a new reviewed version and a new matching tag for a replacement build. If verification fails after publication, pause distribution and follow the [release plan](Roadmap.md).

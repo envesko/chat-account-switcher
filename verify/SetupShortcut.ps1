@@ -16,6 +16,20 @@ if(!$writer.Invoke($null,@($staged,$program,$program,$id,$true))){throw 'Shortcu
 if(!$writer.Invoke($null,@($installed,$program,$program,$id,$false))){throw 'Created shortcut did not match the expected identity.'}
 if($writer.Invoke($null,@($installed,$other,$program,$id,$false))){throw 'Accepted a different target.'}
 if($writer.Invoke($null,@($installed,$program,$program,'Other app',$false))){throw 'Accepted a different description.'}
+$shell=New-Object -ComObject WScript.Shell
+$link=$shell.CreateShortcut($installed)
+try{
+    $link.IconLocation=$program+',1'
+    $link.Save()
+    if($writer.Invoke($null,@($installed,$program,$program,$id,$false))){throw 'An edited icon index was eligible for removal.'}
+    $link.IconLocation=$other+',0'
+    $link.Save()
+}finally{
+    [void][Runtime.InteropServices.Marshal]::ReleaseComObject($link)
+    [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
+}
+if($writer.Invoke($null,@($installed,$program,$program,$id,$false))){throw 'An edited shortcut icon was eligible for removal.'}
+if(!$writer.Invoke($null,@($installed,$program,$null,$id,$false))){throw 'Repair rejected a shortcut with an edited icon.'}
 'Native Windows shortcut created and verified under artifacts. No shortcut opened.'
 
 # Exercise the native unlisting rule with a synthetic built-in folder. No

@@ -179,10 +179,7 @@ internal static class IsolatedCodex
         var roots = new Dictionary<int,string>();
         var catalog = new Catalog(BaseDir);
         var known = catalog.Active.ToDictionary(p => Command(exe, p.Root(BaseDir)), StringComparer.Ordinal);
-        using (var query = new System.Management.ManagementObjectSearcher(
-            "SELECT ProcessId,ParentProcessId,CommandLine,ExecutablePath FROM Win32_Process WHERE Name='ChatGPT.exe'"))
-        using (var rows = query.Get())
-        foreach (System.Management.ManagementObject row in rows)
+        foreach (var row in AccountProcesses.Desktop())
         {
             int id = Convert.ToInt32(row["ProcessId"]);
             Guard(string.Equals(row["ExecutablePath"] as string, exe, Eq), error);
@@ -219,6 +216,24 @@ internal static class IsolatedCodex
         return "\"" + exe + "\" --user-data-dir=\"" + Path.Combine(dir, "DesktopData") + "\"";
     }
 
+    // Archive and removal use this same writer. Publish the process identity
+    // before another writer can decide the profile is closed.
+    private static Process StartProfile(string exe)
+    {
+        using (new Catalog(BaseDir).Writer())
+        {
+            CheckProfile();
+            var process = Process.Start(Child(exe, "--user-data-dir=\"" + UI + "\""));
+            Guard(process != null, "Desktop did not start.");
+            try
+            {
+                File.WriteAllText(State, process.Id + " " + process.StartTime.ToUniversalTime().Ticks);
+                return process;
+            }
+            catch { process.Dispose(); throw; }
+        }
+    }
+
     private static void Packaged(bool checkOnly)
 	{
 		Guard(Identity(path: false) == "OpenAI.Codex_2p2nqsd0c76g0", "Unexpected application package.");
@@ -235,15 +250,11 @@ internal static class IsolatedCodex
 			Status("compatibility-verified");
 			return;
 		}
-		CheckProfile();
 		if (flag && FocusExisting(text2))
 		{
 			return;
 		}
-		using Process process = Process.Start(Child(text2, "--user-data-dir=\"" + UI + "\""));
-		Guard(process != null, "Desktop did not start.");
-		long ticks = process.StartTime.ToUniversalTime().Ticks;
-		File.WriteAllText(State, process.Id + " " + ticks);
+		using Process process = StartProfile(text2);
 		Guard(!process.WaitForExit(1600), "Desktop closed during startup. Leave the shared app closed while checking the profile.");
 		TaskbarProfile.Apply(process, Root, selected.Id, selected.Name);
         Status("isolated-started");

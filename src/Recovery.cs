@@ -228,14 +228,9 @@ internal static class Recovery {
         e is FileNotFoundException || (e is IOException && (e.HResult&65535)==32);
     static bool Settled(string version){
         var processes=new RecoveryPlan.DesktopProcesses();
-        using(var query=new ManagementObjectSearcher(
-            "SELECT ProcessId,ParentProcessId,ExecutablePath,CommandLine FROM Win32_Process WHERE Name='ChatGPT.exe'"))
-        using(var rows=query.Get()){
-            if(rows.Count==0)return true;
-            foreach(ManagementObject row in rows)
-                processes.Add(Convert.ToInt32(row["ProcessId"]),Convert.ToInt32(row["ParentProcessId"]),
-                    row["ExecutablePath"] as string,row["CommandLine"] as string);
-        }
+        foreach(var row in AccountProcesses.Desktop())
+            processes.Add(Convert.ToInt32(row["ProcessId"]),Convert.ToInt32(row["ParentProcessId"]),
+                row["ExecutablePath"] as string,row["CommandLine"] as string);
         var verified=new Dictionary<int,string>();
         foreach(var profile in Active()){
             if(cancel)return false;

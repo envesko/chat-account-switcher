@@ -9,6 +9,8 @@ Chat Account Switcher separates ChatGPT Desktop profiles inside one Windows user
 - Chat Account Switcher records launcher status, package checks and process information locally. The recovery helper appends operational events to a local log. Thread Guard replaces its previous status with the latest time, link category and decision. Its status record omits callback URLs and sign-in codes.
 - Chat Account Switcher uses Windows shortcuts, the Installed apps list and optional handler registration. Only the user selects a Windows default.
 
+When checking for running apps, the switcher asks Windows for process owners and session IDs. It uses these in memory to distinguish Windows accounts. It checks executable paths and launch arguments against the selected profiles. It does not save account identifiers or command lines in its status files or reports.
+
 ## Connections and reports
 
 Chat Account Switcher has no analytics or automatic diagnostic upload. ChatGPT and your browser communicate with their services under those services' own policies. Thread Guard receives browser links when selected as the handler. A reconnect goes to the running profile you choose. Cancel if you cannot identify the right window.
