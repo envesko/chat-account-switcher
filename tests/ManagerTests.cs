@@ -2,7 +2,6 @@
 using System.IO;
 using System.Diagnostics;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
@@ -10,15 +9,7 @@ using System.Collections.Generic;
 
 internal static class ManagerTests{
     static void Require(bool ok,string issue){if(!ok)throw new Exception("Manager: "+issue);}
-    static void Park(Form f){
-        f.TopMost=false;
-        f.TopLevel=false;
-        f.FormBorderStyle=FormBorderStyle.None;
-        f.ShowInTaskbar=false;
-        f.Visible=true;
-        f.CreateControl();f.PerformLayout();
-        Require(!f.TopLevel && f.Visible,"offscreen rendering must use child controls");
-    }
+    static void Park(Form f)=>GalleryCapture.Park(f);
     static IEnumerable<Control> All(Control container){
         foreach(Control control in container.Controls){
             yield return control;
@@ -85,9 +76,8 @@ internal static class ManagerTests{
         }
     }
     static void Shot(ProfileWindow f,string name=null) {
-        Park(f);
+        GalleryCapture.Park(f,name!=null);
         Alignment(f);
-        if(name!=null && name!="contrast")CheckPaint(f);
         foreach(Control c in f.Controls){
             if(!c.Visible || f.AutoScroll)continue;
             Require(c.Left>=0 && c.Top>=0 && c.Right<=f.ClientSize.Width && c.Bottom<=f.ClientSize.Height,
@@ -96,10 +86,7 @@ internal static class ManagerTests{
         foreach(var panel in All(f).OfType<Panel>().Where(p=>p.Visible && p.AutoScroll))
             Require(!panel.HorizontalScroll.Visible,(name??f.Text)+" unexpected horizontal scrolling");
         if(name==null)return;
-        using(var b=new Bitmap(f.Width,f.Height)){
-            f.DrawToBitmap(b,f.ClientRectangle);
-            b.Save(Path.Combine("artifacts",name+".png"),ImageFormat.Png);
-        }
+        GalleryCapture.Save(f,Path.Combine("artifacts",name+".png"),name=="contrast"?null:CheckPaint);
     }
     static void Key(Form f,Keys code){
         var handle=f.GetType().GetMethod("ProcessCmdKey",BindingFlags.NonPublic|BindingFlags.Instance);
@@ -119,6 +106,9 @@ internal static class ManagerTests{
     }
     static Style Day()=>new Style(Appearance.Light);
     static Style Night()=>new Style(Appearance.Dark);
+    // Keep the documented samples in view on short build runners. Long lists
+    // still use the manager's real row limit and scrolling behavior.
+    static ManagerWindow GalleryManager(Profiles profiles,Style style)=>new ManagerWindow(profiles,style,()=>1080);
     static void CheckPrimaryContrast(Style ui){
         double Channel(byte n)=>n<=10?n/3294.6:Math.Pow((n/255.0+.055)/1.055,2.4);
         double Luminance(Color c)=>.2126*Channel(c.R)+.7152*Channel(c.G)+.0722*Channel(c.B);
@@ -185,6 +175,26 @@ internal static class ManagerTests{
         Require(File.ReadAllText(marker+".saved")==p.Marker && File.Exists(Path.Combine(dir,"profile.integration")),
             "unverified profile files must remain untouched");
     }
+    static void ShortGuideCapture(Profiles profiles){
+        using(var guide=new SetupGuide(profiles,Night(),(owner,draft)=>throw new Exception("unexpected edit"))){
+            var full=guide.AutoScroll?guide.AutoScrollMinSize:guide.ClientSize;
+            Park(guide);
+            guide.AutoScrollMinSize=full;
+            guide.ClientSize=new Size(full.Width+SystemInformation.VerticalScrollBarWidth,full.Height/2);
+            guide.AutoScrollPosition=new Point(0,full.Height/4);
+            var viewport=guide.Size;
+            var offset=guide.AutoScrollPosition;
+            Require(offset.Y<0 && guide.CancelButton is Choice done && done.Bottom>guide.ClientSize.Height,
+                "short guide must hide part of the footer");
+            Shot(guide,"guide-short");
+            Require(guide.AutoScroll && guide.Size==viewport && guide.AutoScrollPosition==offset,
+                "gallery capture changed the guide viewport");
+            using(var image=Image.FromFile(Path.Combine("artifacts","guide-short.png")))
+                Require(image.Size==full,"short guide capture lost content");
+            Require(File.ReadAllBytes(Path.Combine("artifacts","guide-short.png")).SequenceEqual(
+                File.ReadAllBytes(Path.Combine("artifacts","guide-dark.png"))),"scrolled guide differs from full gallery image");
+        }
+    }
     static void GuideChecks(string root){
         var profiles=new Profiles(root);
         profiles.Store.Initialize();
@@ -197,6 +207,7 @@ internal static class ManagerTests{
             return "Profile created.";
         })){
             Shot(guide,"guide-dark");
+            ShortGuideCapture(profiles);
             var items=All(guide).OfType<Choice>().ToList();
             Choice Preset(string title)=>items.Single(c=>c.Text==title);
             Require(profiles.Store.All.Count==0 && edits==0,"guide created a profile on its own");
@@ -208,7 +219,14 @@ internal static class ManagerTests{
             ((Choice)guide.CancelButton).PerformClick();
             Require(guide.DialogResult==DialogResult.Cancel && edits==2,"guide dismissal");
         }
-        using(var view=new ConnectionCheck(profiles,Day(),Health.Example()))Shot(view,"check-light");
+        using(var view=new ConnectionCheck(profiles,Day(),Health.Example())){
+            // Reproduce a short display with Close focused before handle creation.
+            var full=view.AutoScroll?view.AutoScrollMinSize:view.ClientSize;
+            view.AutoScrollMinSize=full;
+            view.ClientSize=new Size(full.Width+SystemInformation.VerticalScrollBarWidth,full.Height/2);
+            Shot(view,"check-light");
+            Require(view.ClientSize==full && view.ActiveControl==view.CancelButton,"connection check lost its full layout or focus");
+        }
         using(var view=new ConnectionCheck(profiles,Night(),Health.Example(1,Health.Package.Missing,Health.Guard.Unregistered)))Shot(view,"check-missing");
         using(var view=new ReportPage(Health.Example(),Night()))Shot(view,"report-dark");
         string target=Path.Combine(root,"report.txt");
@@ -259,7 +277,7 @@ internal static class ManagerTests{
             Require(intro.DialogResult==DialogResult.Cancel && !store.Configured,"cancel first run");
         }
         store.Initialize();
-        using(var empty=new ManagerWindow(profiles,Day())){
+        using(var empty=GalleryManager(profiles,Day())){
             Shot(empty,"empty");
             Require(All(empty).Any(c=>c.Text.Contains("Import profiles in Settings")),"show import when samples were skipped");
         }
@@ -320,9 +338,19 @@ internal static class ManagerTests{
         var thirdRoot=third.Root(root);
         Require(profiles.Status(third).Status==ProfileStatus.Closed,"create without launch");
         Require(profiles.Open(third) && profiles.Open(found[0]),"simulated opens");
-        using(var main=new ManagerWindow(profiles,Night())){
+        int height=480;
+        using(var resized=new ManagerWindow(profiles,Day(),()=>height)){
+            Park(resized);
+            var list=resized.Controls.OfType<FrostPanel>().Single();
+            Require(list.Height<3*list.Pitch,"short display must keep the profile list scrollable");
+            height=1080;
+            Key(resized,Keys.F5);
+            Require(list.Height==3*list.Pitch,"refresh must use the new work area");
+        }
+        using(var main=GalleryManager(profiles,Night())){
             Shot(main,"manager");
             var cards=All(main).OfType<Choice>().Where(b=>b.IsProfile).ToArray();
+            Require(cards.All(c=>c.Top>=0 && c.Bottom<=c.Parent.ClientSize.Height),"gallery must show all three sample profiles");
             Require(cards.Length==3 && cards.Last().ContextMenuStrip.Items.Cast<ToolStripItem>().Any(i=>i.Text.StartsWith("Archive")&&!i.Enabled),"running menu");
             main.ActiveControl=cards.Last();
             Key(main,Keys.F5);
@@ -332,7 +360,7 @@ internal static class ManagerTests{
             Require(main.ActiveControl.AccessibleName=="Manage Studio","F5 changed the active profile menu");
             Require(All(main).OfType<Choice>().Count(b=>b.IsProfile)==3,"F5");
         }
-        using(var main=new ManagerWindow(profiles,Day()))Shot(main,"light");
+        using(var main=GalleryManager(profiles,Day()))Shot(main,"light");
         using(var options=new Preferences(profiles,Night()))Shot(options,"settings");
         string cb=ManagerWindow.ExampleReturn;
         var link=Links.Read(cb);
@@ -372,7 +400,7 @@ internal static class ManagerTests{
         Require(profiles.Current(third.Id).Root(root)==thirdRoot && profiles.Current(third.Id).Startup,"rename retains storage");
         rename.Archived=true;profiles.Save(rename);
         Require(store.Active.Count==2 && profiles.Send(cb,selected)==Outcome.ProfileChanged && Directory.Exists(thirdRoot),"archive excludes connections");
-        using(var main=new ManagerWindow(profiles,Night())){
+        using(var main=GalleryManager(profiles,Night())){
             Shot(main,"has-archive");
             All(main).OfType<Choice>().Single(c=>c.Text.StartsWith("Archived")).PerformClick();
             Shot(main,"archive");
@@ -395,7 +423,7 @@ internal static class ManagerTests{
             Require(!All(picker).OfType<Choice>().Any(b=>b.IsProfile && b.Enabled),"all closed");
         }
         foreach(var p in store.Active){p.Archived=true;profiles.Save(p);}
-        using(var archived=new ManagerWindow(profiles,Night())){
+        using(var archived=GalleryManager(profiles,Night())){
             Shot(archived,"all-archived");
             Require(All(archived).Any(c=>c.Text.Contains("Open Archived")) && !All(archived).Any(c=>c.Text.Contains("No profiles yet")),
                 "empty active list should offer restore");
@@ -407,7 +435,7 @@ internal static class ManagerTests{
         for(int i=0;i<8;i++)profiles.Add(new Profile{Name=i==7?new string('W',48):"Workspace "+i,Icon="moon",Accent="#3464C8"});
         profiles.Open(found[0]);
         profiles.Open(store.Active.Last());
-        using(var scroll=new ManagerWindow(profiles,Day())){
+        using(var scroll=GalleryManager(profiles,Day())){
             Shot(scroll,"scroll");
             var deck=scroll.Controls.OfType<FrostPanel>().Single();
             var cards=deck.Controls.OfType<Choice>().Where(b=>b.Managed).ToArray();

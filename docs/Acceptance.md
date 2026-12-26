@@ -1,5 +1,20 @@
 # Windows acceptance results
 
+## 0.3.0-preview.6
+
+### Offline galleries
+
+On December 26, 2026, the Windows checks used fictional profiles and offscreen child forms on Windows build 26300. A simulated 720-pixel work area reproduced two screenshots from the published preview.5 ZIP byte for byte. The guide lost eight pixels from the bottom of its buttons. The high contrast reconnect example lost the space below Cancel.
+
+| ManagerDemo image | Published preview.5 | Corrected capture |
+| --- | --- | --- |
+| Setup guide | 534 × 649 | 500 × 685 |
+| High contrast reconnect picker | 666 × 637 | 632 × 674 |
+
+The [capture helper](../tests/GalleryCapture.cs) uses the full form and keeps scrolling inside the profile list. A regression check saves a scrolled guide and compares it with the unscrolled image. Another check starts the connection screen with its footer focused. The [manager tests](../tests/ManagerTests.cs) also check that the three sample profiles fit and that the list responds to a change in available height.
+
+To inspect the images without installing, verify the Windows ZIP and extract the demo ZIPs in `demos`. Open `Gallery.html` for 20 manager examples and `Screens.html` for 10 setup examples. The guest, network and accessibility results below apply to earlier builds.
+
 ## 0.3.0-preview.5
 
 ### Earlier Windows guest run

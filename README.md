@@ -19,7 +19,7 @@ Keep work and personal accounts open side by side in **ChatGPT Desktop for Windo
 
 Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from [GitHub Releases](https://github.com/envesko/chat-account-switcher/releases). Windows may warn that the installer is unsigned. Read the [setup and checksum guide](QUICKSTART.md) first.
 
-To try the interface without installing, download the full Windows x64 ZIP and its checksum from the same release. Verify the ZIP and extract either demo from `demos`. Each demo includes an illustrated HTML guide.
+To try the interface without installing, download the full Windows x64 ZIP and its checksum from the same release. Verify the ZIP and extract either demo from `demos`. Open `Gallery.html` in ManagerDemo or `Screens.html` in SetupDemo. If you already use preview.5, keep your installation and use the preview.6 ZIP for the corrected galleries.
 
 | Choose | What you can do |
 | --- | --- |
@@ -39,7 +39,7 @@ Save your work before updating ChatGPT. Automatic recovery is optional and still
 
 ## Network activity
 
-The switcher has no analytics or automatic report upload. Windows reported no TCP or UDP endpoints in 11 paired readings of the interrupted-launch check or in 51 paired readings of earlier window and demo tests. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md).
+The switcher has no analytics or automatic report upload. During preview.5 testing, Windows reported no TCP or UDP endpoints in 11 paired readings of the interrupted-launch check or in 51 paired readings of earlier window and demo tests. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.6/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.6/docs/Acceptance.md).
 
 ## Build from source
 

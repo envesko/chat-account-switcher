@@ -1,6 +1,6 @@
 # Install, repair or remove Chat Account Switcher
 
-Chat Account Switcher 0.3.0-preview.5 is an unsigned Windows x64 candidate. Start and Installed apps both show Chat Account Switcher. See the [quick start](../QUICKSTART.md) for first-run setup and [support](../SUPPORT.md) for the connection check. Use a disposable Windows account for native tests. The [offline demo](SetupPreview.md) uses fictional profiles and simulated settings.
+Chat Account Switcher 0.3.0-preview.6 is an unsigned Windows x64 developer preview. Start and Installed apps both show Chat Account Switcher. See the [quick start](../QUICKSTART.md) for first-run setup and [support](../SUPPORT.md) for the connection check. Use a disposable Windows account for native tests. The [offline demo](SetupPreview.md) uses fictional profiles and simulated settings.
 
 ## Unsigned developer preview
 
