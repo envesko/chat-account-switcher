@@ -21,9 +21,17 @@ The disposable guest ran Windows build 26100. The switcher ran with a limited to
 | Recovery | The update monitor reopened only Personal and Business after deployment. A log reader stopped during the first run. An independent check confirmed the windows, then a corrected driver completed an unattended repeat. Reapplying the older package opened no profiles. | Delivery through Microsoft Store, user cancellation and manually reopening a profile mid-update. |
 | Repair and removal | Repair restored a missing Start shortcut and launcher. Uninstall through Windows Settings removed the owned programs, shortcuts, registrations and temporary executable. The catalog, three markers and six sample files kept their hashes. Reinstall retained the profile IDs. | A changed default handler and interrupted setup in a dedicated standard account. |
 
-### Separate offline checks
+### Windows installer checks
 
-On December 26, 2026, we checked the Windows build with the revised launch, setup and recovery behavior. Its installer SHA-256 was `1d52b3d08dfa6cf6740bffd9734c4768df310d9cea6f06f75185cb704af88609`. Compare it with the `ProfileSetup.exe` row in the SHA-256 table in the [GitHub release description](https://github.com/envesko/chat-account-switcher/releases/tag/v0.3.0-preview.5) before applying these results to a download.
+The final interrupted-launch checks used an installer with SHA-256 `27b445e77a041f9eefee37d81c974e82f854bff59c09aa2a909e6b55bc2a4c0c`. Compare this value with the `ProfileSetup.exe` row in the SHA-256 table in the [GitHub release description](https://github.com/envesko/chat-account-switcher/releases/tag/v0.3.0-preview.5).
+
+- On December 26, 2026, we tested empty and partial process records with fictional profiles. The manager kept a profile unavailable while a launcher or Desktop could still be running. Once the simulated processes exited, the profile could open again. A failed retry left no incomplete record in place.
+- The test used the process status code from the packaged manager with simulated activity. We did not force a disk failure or a failed process termination. The [traffic check](Traffic.md#what-we-measured) measured this code separately from the earlier window tests.
+- All three archived builds migrated and restored their files with sample data. The private registry test covered the selected link handler, repair, rollback and removal. Both offline demo programs matched the earlier build byte for byte.
+
+### Earlier offline checks
+
+The tests below ran on December 26, 2026, before the change to incomplete process records. The tested installer SHA-256 was `1d52b3d08dfa6cf6740bffd9734c4768df310d9cea6f06f75185cb704af88609`.
 
 - Three archived builds passed local migration and restoration checks with sample data. Their binaries and private fixtures are excluded from the public source. Test a live legacy default handler separately.
 - On Windows build 26300, 935 native window checks passed, including 35 [Windows accessibility and keyboard checks](Accessibility.md). Narrator, real Windows contrast themes and mixed-scale displays still need hands-on checks.

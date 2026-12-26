@@ -67,6 +67,34 @@ internal static class LauncherTests {
             profiles.Current(selected.Id)?.Archived==false &&
             File.Exists(Path.Combine(root,"MockWindows","Desktop","ChatGPT Studio.shortcut"));
     }
+    static void InterruptedLaunch(){
+        var folder=Path.GetFullPath(Path.Combine("artifacts","interrupted-"+Guid.NewGuid().ToString("N")));
+        var catalog=new Catalog(folder);
+        var profile=catalog.Add(new Profile{Name="Studio"});
+        var root=profile.Root(folder);
+        File.WriteAllText(Path.Combine(root,"ChatDual.exe"),"fixture");
+        string state=Path.Combine(root,"desktop.pid");
+        bool busy=true;
+        var endpoint=new DesktopProfile(profile,folder,()=>busy);
+        using var self=Process.GetCurrentProcess();
+        foreach(var incomplete in new[]{"",self.Id+" 1"}){
+            File.WriteAllText(state+".pending",incomplete);
+            busy=true;
+            if(endpoint.Inspect().Status!=ProfileStatus.Unavailable)
+                throw new Exception("An incomplete identity allowed a possibly live profile to be changed.");
+            busy=false;
+            if(endpoint.Inspect().Status!=ProfileStatus.Closed)
+                throw new Exception("An interrupted launch remained blocked after all processes exited.");
+            bool attempted=false;
+            try{
+                using var child=IsolatedCodex.StartProfile(catalog,()=>null,
+                    ()=>{attempted=true;throw new IOException("Simulated start failure.");},state,out _);
+            }catch(IOException) when(attempted){}
+            if(!attempted || File.Exists(state) || File.Exists(state+".pending"))
+                throw new Exception("A failed retry published an incomplete identity.");
+        }
+        Console.WriteLine("Empty and partial launch records blocked uncertain edits and allowed a clean retry.");
+    }
     static void SharedLaunch(){
         string root=Path.GetFullPath(Path.Combine("artifacts","launch-"+Guid.NewGuid().ToString("N")));
         var catalog=new Catalog(root);
@@ -126,6 +154,7 @@ internal static class LauncherTests {
         Console.WriteLine("Shared launch recheck and PID write rollback passed.");
     }
     internal static void Run(){
+        InterruptedLaunch();
         SharedLaunch();
         CheckAccountScope();
         bool archive=RejectPendingEdit(false),remove=RejectPendingEdit(true);

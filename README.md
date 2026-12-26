@@ -39,7 +39,7 @@ Save your work before updating ChatGPT. Automatic recovery is optional and still
 
 ## Network activity
 
-The switcher has no analytics or automatic report upload. In five offline runs, Windows reported no TCP or UDP endpoints for the test processes in 51 paired readings. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md).
+The switcher has no analytics or automatic report upload. Windows reported no TCP or UDP endpoints in 11 paired readings of the interrupted-launch check or in 51 paired readings of earlier window and demo tests. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md).
 
 ## Build from source
 

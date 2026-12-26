@@ -4,7 +4,11 @@ The switcher has no analytics endpoint, automatic report upload or built-in serv
 
 ## What we measured
 
-On December 26, 2026, we took 51 paired readings during five isolated runs of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at those sample times. The local installer for this run had SHA-256 `1d52b3d08dfa6cf6740bffd9734c4768df310d9cea6f06f75185cb704af88609`.
+On December 26, 2026, we checked two builds of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at the sample times.
+
+**Interrupted launch.** A background test loaded the manager from the build with installer SHA-256 `27b445e77a041f9eefee37d81c974e82f854bff59c09aa2a909e6b55bc2a4c0c`. It checked empty and partial records with simulated process activity for 71 cycles. The observer collected 11 paired readings over 15.83 seconds. The longest gap was 1.51 seconds. This check used the manager's status code without opening a window.
+
+**Native dialogs and offline demos.** We took 51 paired readings during five earlier runs, before the change to interrupted launches. The installer SHA-256 was `1d52b3d08dfa6cf6740bffd9734c4768df310d9cea6f06f75185cb704af88609`. Both demo programs match the later build byte for byte.
 
 | Scenario | Elapsed | Complete TCP/UDP pairs | Longest gap |
 | --- | ---: | ---: | ---: |
@@ -16,7 +20,7 @@ On December 26, 2026, we took 51 paired readings during five isolated runs of **
 
 The [observer](../verify/SocketSample.cs) first detected its own TCP listener and UDP socket on loopback in each run. It then queried Windows for endpoints owned by the process hosting the tested code. It recorded counts and timing, without addresses or packet contents. The two queries in a pair run in sequence. Brief connections between readings can go unseen.
 
-These runs used fictional profiles on a private desktop. They did not measure a live installer, launching a signed-in profile, a browser handoff, the Store, ChatGPT, Codex or other processes. They cannot establish destinations, request counts or bytes transferred. [Repeat the measurement](Building.md#create-a-local-candidate).
+All runs used fictional profiles. The five window tests ran on a private desktop. We did not measure a live installer, launching a signed-in profile, a browser handoff, the Store, ChatGPT, Codex or other processes. These checks cannot establish destinations, request counts or bytes transferred. [Repeat the window measurements](Building.md#create-a-local-candidate).
 
 The rest of this guide describes how the switcher works from the source. ChatGPT Desktop, a connected service, a browser or Windows can change independently.
 
@@ -26,7 +30,7 @@ The launcher checks the installed Microsoft Store package, reads the chosen prof
 
 For a compatibility check the launcher runs the installed Codex helper with temporary folders. It exchanges startup messages through local input and output streams. The model address for the check is a loopback address on this PC. The check disables analytics and startup update checks for that helper process. Those settings do not change your normal ChatGPT sessions.
 
-Sources [launcher checks](../src/Launcher.cs#L390-L502) and [Windows account checks](../src/AccountProcesses.cs).
+Sources [launcher checks](../src/Launcher.cs#L392-L504) and [Windows account checks](../src/AccountProcesses.cs).
 
 ## When a browser returns to the app
 
@@ -37,7 +41,7 @@ Sources [launcher checks](../src/Launcher.cs#L390-L502) and [Windows account che
 
 Thread Guard blocks links to individual threads when it handles them. Supported settings, Dot, automation and plugin links use predefined pages. A tool link may open a details page. The handler does not run the tool. Choosing a different Windows handler changes which links reach Thread Guard.
 
-Sources [Link rules](../src/Links.cs#L35-L85), [profile selection](../src/Dispatch.cs#L30-L48) and [Windows handoff](../src/ThreadGuard.cs#L44-L157).
+Sources [Link rules](../src/Links.cs#L35-L85), [profile selection](../src/Dispatch.cs#L30-L48) and [Windows handoff](../src/ThreadGuard.cs#L46-L165).
 
 ## Updates and diagnostics
 

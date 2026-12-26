@@ -21,6 +21,7 @@ Start a new request in the original window. Allow the browser return only for th
 | The original ChatGPT window opened | Open **Chat Account Switcher** from Start and use a profile card. Replace any pin that opens the default app. |
 | The Store package is missing or unavailable | Finish any pending Microsoft Store update. Check that ChatGPT Desktop is installed for this Windows account, then use **Check again**. |
 | A second profile will not open | Wait for the first launch to finish. Check for a default ChatGPT window outside Chat Account Switcher. Save your work before closing it. |
+| A profile is unavailable after an interrupted launch | Save your work and quit ChatGPT Desktop and its launchers in each session of this Windows account. Reopen the switcher and start the profile. Leave its files in place. |
 | The browser skipped the picker | Check the Windows default for `codex` and the browser's permission to open the handler. Choose the profile that started the reconnect. |
 | A link to a thread did nothing | Thread Guard deliberately blocks direct browser links to individual threads. Open the thread in the client you use for it. |
 | A shortcut disappeared | Use the profile menu to repair its shortcuts or run **Repair** in setup. Restore missing profile folders before removing the manager. |
