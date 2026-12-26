@@ -230,6 +230,9 @@ internal sealed class Chooser : ProfileWindow {
             help="Open a sample in the main window, then try reconnecting.";
 #endif
         }
+#if NATIVE
+        if(!none && link.RequiresRunning)help+=" Keep it open. If it closes during the handoff, Desktop may reopen it.";
+#endif
         Copy(help,ui.Body,ui.Muted);
         AccessibleDescription=heading.Text+". "+help;
         next+=ui.Px(16);

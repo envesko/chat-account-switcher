@@ -59,6 +59,7 @@ foreach($relative in $inputs){
         }
         'setup\SetupRegistry.cs' {
             $s=Edit-PrivateSource $s 'TaskbarProfile.Handler(' 'PrivateMigration.SelectedHandler(' 3
+            $s=Edit-PrivateSource $s 'Microsoft.Win32.Registry.CurrentUser.OpenSubKey(' 'PrivateMigration.Hive.OpenSubKey('
             $s=Edit-PrivateSource $s 'if(!preview)SHChangeNotify(AssociationChanged,0,IntPtr.Zero,IntPtr.Zero);' 'if(!preview)PrivateMigration.Notification(AssociationChanged);'
             $declaration='    [DllImport("shell32.dll")]'+[char]10+'    static extern void SHChangeNotify(int events,uint flags,IntPtr item1,IntPtr item2);'
             $s=Edit-PrivateSource $s $declaration ''

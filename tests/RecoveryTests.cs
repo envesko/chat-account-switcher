@@ -45,7 +45,7 @@ internal static class RecoveryTests {
         var saved=files.Complete(end,()=>newer);
         var opened=new List<string>();
         Require(saved!=null && RecoveryPlan.Execute(saved,()=>end.Package,v=>v==newer,id=>true,()=>false,
-            (target,v,check)=>{if(!check)opened.Add(target.Id);return true;},(row,state)=>{}) &&
+            (target,v,check)=>{if(!check)opened.Add(target.Id);return Step.Ready;},(row,state)=>{}) &&
             opened.SequenceEqual(new[]{"Personal","Business"}) && files.Complete(end,Unexpected)==null,
             "Only the two previously running profiles may reopen, once, after the old processes are gone.");
         Require(!files.Active(when.AddSeconds(151)) && files.Complete(Finish(other),Unexpected)==null,
@@ -75,7 +75,7 @@ internal static class RecoveryTests {
         bool Resume()=>RecoveryPlan.Execute(targets,()=>After,v=>processes.AllReady(ready),
             id=>true,()=>false,(target,v,check)=>{
                 calls.Add(target.Id+(check?" check":" open"));
-                return true;
+                return Step.Ready;
             },(index,step)=>rows[index]=step,
             (id,v)=>v==After && (id=="Personal" || businessOpen));
         Require(Resume() && calls.SequenceEqual(new[]{"Business check","Business open"}) &&
@@ -86,7 +86,7 @@ internal static class RecoveryTests {
             id=>true,()=>false,(target,v,check)=>{
                 calls.Add(target.Id+(check?" check":" open"));
                 businessOpen=true;
-                return true;
+                return Step.Ready;
             },(index,step)=>rows[index]=step,(id,v)=>id=="Personal" || businessOpen) &&
             calls.SequenceEqual(new[]{"Business check"}) && rows[2]==Step.Ready,
             "A manual launch during the compatibility check must prevent a second launch.");
@@ -107,7 +107,21 @@ internal static class RecoveryTests {
         unknown.Add(4,3,image,"ChatGPT.exe --type=utility");
         Require(!unknown.AllReady(ready),"A parent cycle must not be accepted.");
     }
+    static void RegistrationTimeout(){
+        var shell=System.IO.Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
+        using(var probe=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(shell,
+            "-NoProfile -NonInteractive -Command \"[Threading.Thread]::Sleep(15000)\""){
+            UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true})){
+            try{
+                Require(Recovery.ReadRegistration(probe,100)==null && probe.HasExited,
+                    "Timed out package check left its test process running.");
+            }finally{
+                if(!probe.HasExited){probe.Kill();probe.WaitForExit(1500);}
+            }
+        }
+    }
     internal static void Run(){
+        RegistrationTimeout();
         PackageEvents();
         ManualReopen();
         var profiles=new List<Profile>{
@@ -131,19 +145,35 @@ internal static class RecoveryTests {
             id=>profiles.Any(p=>p.Id==id && !p.Archived),()=>false,(target,v,check)=>{
                 if(check && target.Id==Third)profiles[2].Archived=true;
                 if(!check)opened.Add(target.Id);
-                return v==After;
+                return v==After?Step.Ready:Step.Incomplete;
             },report);
         Require(ok && opened.SequenceEqual(new[]{"Business","Personal"}) &&
             rows.SequenceEqual(new[]{Step.Ready,Step.Ready,Step.Skipped,Step.Ready}),
             "An archive between check and launch must skip only that profile.");
 
+        foreach(var when in new[]{Step.Checking,Step.Opening}){
+            bool removed=false;
+            opened.Clear();
+            Array.Clear(rows,0,rows.Length);
+            ok=RecoveryPlan.Execute(snapshot,()=>After,v=>true,id=>id!=Third||!removed,()=>false,(target,v,check)=>{
+                if(target.Id==Third && removed)return Step.Skipped;
+                if(!check)opened.Add(target.Id);
+                return Step.Ready;
+            },(index,status)=>{
+                report(index,status);
+                if(index==2 && status==when)removed=true;
+            });
+            Require(ok && removed && rows[2]==Step.Skipped && rows[3]==Step.Ready &&
+                opened.SequenceEqual(new[]{"Business","Personal"}),"A late removal stopped later profiles.");
+        }
+
         opened.Clear();
         Array.Clear(rows,0,rows.Length);
         ok=RecoveryPlan.Execute(snapshot,()=>After,v=>true,id=>true,()=>false,(target,v,check)=>{
-            if(check)return true;
-            if(target.Id==Third)return false;
+            if(check)return Step.Ready;
+            if(target.Id==Third)return Step.Incomplete;
             opened.Add(target.Id);
-            return true;
+            return Step.Ready;
         },report);
         Require(!ok && opened.SequenceEqual(new[]{"Business"}) && rows[1]==Step.Ready &&
             rows[2]!=Step.Ready && rows[3]==Step.Waiting,
@@ -154,7 +184,7 @@ internal static class RecoveryTests {
         ok=RecoveryPlan.Execute(snapshot,()=>After,v=>true,id=>true,()=>stop,(target,v,check)=>{
             attempts++;
             stop=check;
-            return true;
+            return Step.Ready;
         },report);
         Require(!ok && attempts==1,"Cancellation after validation must prevent launch.");
 
@@ -165,7 +195,7 @@ internal static class RecoveryTests {
         }
         var empty=RecoveryPlan.Capture(profiles,id=>null);
         Require(!RecoveryPlan.Execute(empty,()=>{throw new InvalidOperationException("Unexpected wait.");},
-            v=>true,id=>true,()=>false,(target,v,check)=>true,report),
+            v=>true,id=>true,()=>false,(target,v,check)=>Step.Ready,report),
             "No previously running profiles means no recovery.");
     }
 }

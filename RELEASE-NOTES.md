@@ -11,11 +11,14 @@ Unsigned developer preview for Windows x64. Use a disposable Windows account for
 - Use Tab to reach the icon and color choices. Move between choices with the arrow keys. Refresh with F5 without losing your place in the profile list.
 - The editor gives a reason when it rejects a profile name. Keyboard focus and highlighted text are easier to see. The reconnect picker describes which profile will receive the connection.
 - The Windows test tools now check the exact release installer before starting a guest. The package includes offline demos, screenshots with fictional profiles and a private reporting guide.
-- Launch and update recovery check which Windows account owns each ChatGPT process. A pending archive or removal checks again after a launch. Uninstall keeps shortcuts with edited icons. Setup recovery protects a Thread Guard handler selected in Windows.
+- Launch and update recovery check which Windows account owns each ChatGPT process. Launchers sharing one profile list check again before starting Desktop. Update recovery skips profiles removed mid-run and stops a stalled package query.
+- Uninstall keeps shortcuts with edited icons. Setup checks the Windows link handler again during removal and rollback. Recovery can restore a file lost during replacement from its verified backup.
 
 ## Compatibility and limits
 
 The program filenames, profile folders and Windows protocol identifier are unchanged. Existing independent link handlers keep their registration. The original ChatGPT shortcut opens the default app. Thread Guard is optional. When selected for Codex links, it blocks direct browser links to threads.
+
+Keep the initiating window open through a reconnect. Thread Guard checks the process again before delivery. Desktop routes by profile folder and may reopen that profile if the original process exits during the handoff. Check the connection before starting another request.
 
 Use a fresh installation for this preview. Upgrades between preview versions are outside the supported test group. If you depend on an earlier setup, keep it. A new Desktop version may change how profiles launch.
 

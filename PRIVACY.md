@@ -13,7 +13,7 @@ When checking for running apps, the switcher asks Windows for process owners. It
 
 ## Connections and reports
 
-Chat Account Switcher has no analytics or automatic diagnostic upload. ChatGPT and your browser communicate with their services under those services' own policies. Thread Guard receives browser links when selected as the handler. A reconnect goes to the running profile you choose. Cancel if you cannot identify the right window.
+Chat Account Switcher has no analytics or automatic diagnostic upload. ChatGPT and your browser communicate with their services under those services' own policies. Thread Guard receives browser links when selected as the handler. Choose the running profile where you started the reconnect and leave it open. Desktop routes the return by profile folder. If the window closes during the handoff, Desktop may reopen that profile. Cancel if you cannot identify the right window.
 
 **View report** shows the entire diagnostic report. It includes app and Windows versions, the Store package result, Thread Guard status, update recovery preference and active profile count. It excludes paths, profile names, callback links, credentials and logs. **Save report** writes a new text file to a location you choose. Use a local folder if you do not want a sync service to copy the file. You decide whether to share it.
 

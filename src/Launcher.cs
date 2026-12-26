@@ -143,14 +143,15 @@ internal static class IsolatedCodex
 		return processStartInfo;
 	}
 
-	private static bool FocusExisting(string exe)
+	private static Process FindExisting(string exe)
     {
         const string error = Conflict;
         // Focusing a known window starts no process. Verify that window independently
         // of short-lived helpers belonging to other profiles.
-        if (File.Exists(State))
+        string identity=Catalog.DesktopState(Root);
+        if (File.Exists(identity))
         {
-            string saved = File.ReadAllText(State).Trim();
+            string saved = File.ReadAllText(identity).Trim();
             int id;
             if (int.TryParse(saved.Split(' ')[0], out id) && id > 0)
             using (var lookup = new System.Management.ManagementObjectSearcher(
@@ -160,19 +161,11 @@ internal static class IsolatedCodex
             {
                 if (!string.Equals(match["ExecutablePath"] as string, exe, Eq)
                     || (match["CommandLine"] as string) != Command(exe, Root)) continue;
-                using (var proc = Process.GetProcessById(id))
-                {
+                var proc=Process.GetProcessById(id);
+                try{
                     Guard(saved == id + " " + proc.StartTime.ToUniversalTime().Ticks, error);
-                    IntPtr handle = proc.MainWindowHandle;
-                    if (handle != IntPtr.Zero)
-                    {
-                        ShowWindowAsync(handle, 9);
-                        SetForegroundWindow(handle);
-                    }
-                    TaskbarProfile.Apply(proc, Root, selected.Id, selected.Name);
-                    Status("isolated-already-open");
-                    return true;
-                }
+                    return proc;
+                }catch{proc.Dispose();throw;}
             }
         }
         var parents = new Dictionary<int,int>();
@@ -193,7 +186,7 @@ internal static class IsolatedCodex
             Guard(known.TryGetValue(cmd, out var profile), error);
             string dir = profile.Root(BaseDir);
             Guard(!roots.ContainsValue(dir), error);
-            string state = Path.Combine(dir, "desktop.pid");
+            string state = Catalog.DesktopState(dir);
             Guard(catalog.ValidateStorage(profile), error);
             Regular(state, false);
             using (var proc = Process.GetProcessById(id))
@@ -208,7 +201,17 @@ internal static class IsolatedCodex
             Guard(roots.ContainsKey(current), error);
         }
         Guard(!roots.Values.Contains(Root, StringComparer.OrdinalIgnoreCase), error);
-        return false;
+        return null;
+    }
+
+    static void Focus(Process proc){
+        IntPtr handle=proc.MainWindowHandle;
+        if(handle!=IntPtr.Zero){
+            ShowWindowAsync(handle,9);
+            SetForegroundWindow(handle);
+        }
+        TaskbarProfile.Apply(proc,Root,selected.Id,selected.Name);
+        Status("isolated-already-open");
     }
 
     private static string Command(string exe, string dir)
@@ -216,21 +219,52 @@ internal static class IsolatedCodex
         return "\"" + exe + "\" --user-data-dir=\"" + Path.Combine(dir, "DesktopData") + "\"";
     }
 
-    // Archive and removal use this same writer. Publish the process identity
-    // before another writer can decide the profile is closed.
-    private static Process StartProfile(string exe)
-    {
-        using (new Catalog(BaseDir).Writer())
-        {
-            CheckProfile();
-            var process = Process.Start(Child(exe, "--user-data-dir=\"" + UI + "\""));
-            Guard(process != null, "Desktop did not start.");
-            try
-            {
-                File.WriteAllText(State, process.Id + " " + process.StartTime.ToUniversalTime().Ticks);
+    static bool StopNewChild(Process child){
+        try{
+            if(child.HasExited)return true;
+            child.Kill();
+            return child.WaitForExit(2000);
+        }catch(System.ComponentModel.Win32Exception){return false;}
+        catch(InvalidOperationException){return false;}
+    }
+
+    static void Publish(string pending,string state){
+        if(Integration.Exists(state))File.Replace(pending,state,null);
+        else File.Move(pending,state);
+    }
+
+    // The per-session mutex queues shortcuts. The catalog file writer also
+    // covers another session of the same account, archive and removal.
+    internal static Process StartProfile(Catalog catalog,Func<Process> find,Func<Process> spawn,string state,out bool started){
+        using(catalog.Writer()){
+            var existing=find();
+            started=existing==null;
+            if(!started)return existing;
+            string pending=state+".pending";
+            if(Integration.Exists(pending))Publish(pending,state);
+            Process process=null;
+            bool created=false;
+            try{
+                using(var output=new FileStream(pending,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                    created=true;
+                    process=spawn();
+                    Guard(process!=null,"Desktop did not start.");
+                    var stamp=Encoding.ASCII.GetBytes(process.Id+" "+process.StartTime.ToUniversalTime().Ticks);
+                    output.Write(stamp,0,stamp.Length);
+                    output.Flush(true);
+                }
+                Publish(pending,state);
                 return process;
+            }catch{
+                // Never terminate a process found by a scan. Keep the staged
+                // identity for verification if this child cannot be stopped.
+                bool stopped=process==null || StopNewChild(process);
+                process?.Dispose();
+                if(created && stopped){
+                    try{File.Delete(pending);}catch(IOException){}catch(UnauthorizedAccessException){}
+                }
+                throw;
             }
-            catch { process.Dispose(); throw; }
         }
     }
 
@@ -240,21 +274,21 @@ internal static class IsolatedCodex
 		string text = Identity(path: true);
 		string text2 = Path.Combine(text, "app", "ChatGPT.exe");
 		Regular(text2, directory: false);
-		if (!checkOnly && FocusExisting(text2))
-		{
-			return;
-		}
-		bool flag = CheckPackage(text, checkOnly);
+        if(!checkOnly && File.Exists(Catalog.DesktopState(Root))){
+            using(var existing=FindExisting(text2)){
+                if(existing!=null){Focus(existing);return;}
+            }
+        }
+		CheckPackage(text, checkOnly);
 		if (checkOnly)
 		{
 			Status("compatibility-verified");
 			return;
 		}
-		if (flag && FocusExisting(text2))
-		{
-			return;
-		}
-		using Process process = StartProfile(text2);
+        using Process process=StartProfile(new Catalog(BaseDir),
+            ()=>{CheckProfile();return FindExisting(text2);},
+            ()=>Process.Start(Child(text2,"--user-data-dir=\""+UI+"\"")),State,out bool started);
+        if(!started){Focus(process);return;}
 		Guard(!process.WaitForExit(1600), "Desktop closed during startup. Leave the shared app closed while checking the profile.");
 		TaskbarProfile.Apply(process, Root, selected.Id, selected.Name);
         Status("isolated-started");
@@ -353,7 +387,7 @@ internal static class IsolatedCodex
 		}
 	}
 
-	private static bool CheckPackage(string install, bool force)
+	private static void CheckPackage(string install, bool force)
 	{
 		string text = Path.Combine(install, "app", "resources");
 		string text2 = Path.Combine(text, "codex.exe");
@@ -364,7 +398,7 @@ internal static class IsolatedCodex
 		string text4 = "isolation-dual-v1/" + Path.GetFileName(install);
 		if (!force && File.Exists(Checked) && File.ReadAllText(Checked) == text4)
 		{
-			return false;
+			return;
 		}
 		Status("checking-package");
 		CheckDesktopOptions(text3);
@@ -381,7 +415,6 @@ internal static class IsolatedCodex
 			ClearProbe(text5, text5);
 		}
 		File.WriteAllText(Checked, text4);
-		return true;
 	}
 
 	private static void CheckDesktopOptions(string app)

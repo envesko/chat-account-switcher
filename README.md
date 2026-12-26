@@ -11,7 +11,7 @@ Keep work and personal accounts open side by side in **ChatGPT Desktop for Windo
   <img src="screenshots/callback.png" width="48%" alt="The reconnect picker offers Personal and Studio, with Business disabled.">
 </p>
 
-*The offline demo shows three fictional profiles. Only running profiles can receive a reconnect.*
+*The offline demo shows three fictional profiles. Only running profiles are available in the reconnect picker.*
 
 ## Try the preview
 
@@ -39,7 +39,7 @@ Save your work before updating ChatGPT. Automatic recovery is optional and still
 
 ## Network activity
 
-The switcher has no analytics or automatic report upload. In five offline runs, Windows reported no TCP or UDP endpoints for the test processes in 43 paired readings. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md).
+The switcher has no analytics or automatic report upload. In five offline runs, Windows reported no TCP or UDP endpoints for the test processes in 51 paired readings. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md).
 
 ## Build from source
 

@@ -67,7 +67,7 @@ function Get-Window([string]$name,[string]$version){
         if([TaskbarProfile]::Read($p.MainWindowHandle,5) -cne ('Envesko.ChatGPT.'+$ids[$name]) -or
            [TaskbarProfile]::Read($p.MainWindowHandle,3) -ine "$folder\Profile.ico,0"){return}
     }catch [Runtime.InteropServices.COMException]{return}
-    $p.Id
+    $stamp
 }
 function Open-GuestWindow([string[]]$names,[string]$version){
     $requests=foreach($name in $names){
@@ -98,7 +98,9 @@ function Confirm-WindowPair([string]$version){
     if($main.Count -ne 2){throw 'Unexpected additional Desktop instance.'}
     foreach($name in 'Personal','Business'){
         $window=Get-Window $name $version
-        $row=@($main | Where-Object ProcessId -eq $window)
+        if(!$window){throw 'Profile window closed during verification.'}
+        $windowId=[int]($window -split ' ')[0]
+        $row=@($main | Where-Object ProcessId -eq $windowId)
         if($row.Count -ne 1 -or $row[0].CommandLine -cne ('"'+$row[0].ExecutablePath+'" --user-data-dir="'+$roots[$name]+'\DesktopData"')){
             throw 'Unexpected user-data directory.'
         }
@@ -194,7 +196,8 @@ try{
         if([string](Read-Recovery) -notmatch 'Restored'){throw 'Automatic recovery did not complete.'}
         Confirm-WindowPair $after
         foreach($name in 'Personal','Business'){
-            if((Get-Window $name $after) -in $old){throw 'Expected a new process.'}
+            $replacement=Get-Window $name $after
+            if(!$replacement -or $replacement -cin $old){throw 'Expected a new process.'}
         }
         Write-Update 'PASS automatic recovery reopened only the two previous profiles on the newer build.'
     }else{

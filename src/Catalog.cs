@@ -55,6 +55,12 @@ internal sealed class Catalog {
     }
     readonly string folder,file;
     public string BaseDir { get; }
+    // A launch can be interrupted after Desktop starts but before the PID
+    // record is renamed. Readers still verify the package, command and ticks.
+    internal static string DesktopState(string root){
+        string path=Path.Combine(root,"desktop.pid");
+        return Regular(path+".pending",false)?path+".pending":path;
+    }
     public Catalog(string baseDir) {
         BaseDir=LocalRoot(baseDir);
         folder=Path.Combine(BaseDir,"ChatGPT Launchers");

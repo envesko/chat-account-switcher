@@ -3,6 +3,7 @@ using System.IO;
 using System.Management;
 using System.Security.Principal;
 using System.Threading;
+using Process=System.Diagnostics.Process;
 
 internal static class LauncherTests {
     static void CheckAccountScope(){
@@ -66,7 +67,66 @@ internal static class LauncherTests {
             profiles.Current(selected.Id)?.Archived==false &&
             File.Exists(Path.Combine(root,"MockWindows","Desktop","ChatGPT Studio.shortcut"));
     }
+    static void SharedLaunch(){
+        string root=Path.GetFullPath(Path.Combine("artifacts","launch-"+Guid.NewGuid().ToString("N")));
+        var catalog=new Catalog(root);
+        var state=Path.Combine(root,"desktop.pid");
+        bool published=false,started=false;
+        Exception error=null;
+        var worker=new Thread(()=>{
+            try{
+                // No shared session mutex. Only the real file writer connects these requests.
+                using var process=IsolatedCodex.StartProfile(new Catalog(root),
+                    ()=>Volatile.Read(ref published)?Process.GetCurrentProcess():null,
+                    ()=>throw new Exception("A second session tried to start the same profile."),state,out started);
+                using var self=Process.GetCurrentProcess();
+                if(process.Id!=self.Id)throw new Exception("Wrong existing process.");
+            }catch(Exception ex){error=ex;}
+        }){IsBackground=true};
+        using(catalog.Writer()){
+            worker.Start();
+            if(!SpinWait.SpinUntil(()=>!worker.IsAlive || (worker.ThreadState&ThreadState.WaitSleepJoin)!=0,2000))
+                throw new TimeoutException("Launch never reached the writer.");
+            Volatile.Write(ref published,true);
+        }
+        if(!worker.Join(5000) || error!=null || started)throw new Exception("Cross-session launch overlap.",error);
+
+        // A real write denial after creation must stop only the new test child.
+        Process witness=null;
+        Process Spawn(){
+            var shell=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
+            var child=Process.Start(new System.Diagnostics.ProcessStartInfo(shell,
+                "-NoProfile -NonInteractive -Command \"[Threading.Thread]::Sleep(15000)\""){UseShellExecute=false,CreateNoWindow=true});
+            witness=Process.GetProcessById(child.Id);
+            var handle=witness.Handle;
+            return child;
+        }
+        try{
+            using(var held=File.Open(state,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None)){
+                try{
+                    using var unexpected=IsolatedCodex.StartProfile(catalog,()=>null,Spawn,state,out started);
+                    throw new Exception("The locked PID file allowed publication.");
+                }catch(IOException){}
+            }
+            if(witness==null || !witness.HasExited)throw new Exception("Failed publication left an untracked process.");
+        }finally{
+            if(witness!=null)using(witness)if(!witness.HasExited){witness.Kill();witness.WaitForExit(1500);}
+        }
+        if(File.Exists(state+".pending"))throw new Exception("Stopped launch left a staged identity.");
+        File.WriteAllText(state+".pending","1 2");
+        if(Catalog.DesktopState(root)!=state+".pending")throw new Exception("Interrupted identity was ignored.");
+        using(var child=IsolatedCodex.StartProfile(catalog,()=>null,Spawn,state,out started))
+        using(witness){
+            try{
+                if(!started || Catalog.DesktopState(root)!=state ||
+                   File.ReadAllText(state)!=child.Id+" "+child.StartTime.ToUniversalTime().Ticks)
+                    throw new Exception("The next launch did not publish its process identity.");
+            }finally{if(!child.HasExited){child.Kill();child.WaitForExit(1500);}}
+        }
+        Console.WriteLine("Shared launch recheck and PID write rollback passed.");
+    }
     internal static void Run(){
+        SharedLaunch();
         CheckAccountScope();
         bool archive=RejectPendingEdit(false),remove=RejectPendingEdit(true);
         if(!archive || !remove)throw new Exception("Starting profile protected from archive="+archive+", removal="+remove);

@@ -153,7 +153,7 @@ internal sealed class SetupPlan {
         Replace(ValuePath(key,name),value==null?null:Encoding.UTF8.GetBytes(value));
 #endif
     }
-    static void Replace(string path,byte[] data,string expected=null){
+    static void Replace(string path,byte[] data,string expected=null,bool createOnly=false){
         var folder=Path.GetDirectoryName(path);
         Integration.CheckFolder(folder);
         if(data==null){
@@ -174,7 +174,7 @@ internal sealed class SetupPlan {
                 output.Write(data,0,data.Length);
                 output.Flush(true);
             }
-            if(Integration.Exists(path))ReplaceExisting(next,path,expected,data);
+            if(!createOnly && Integration.Exists(path))ReplaceExisting(next,path,expected,data);
             else File.Move(next,path);
         }finally{if(File.Exists(next))File.Delete(next);}
     }
@@ -197,17 +197,26 @@ internal sealed class SetupPlan {
         if(c.Key==null && c.PathName!=null && allowed.Contains(c.PathName))return Fingerprint(c.PathName);
         throw new InvalidDataException("Unrecognized setup entry.");
     }
-    void Write(Change c,string value,byte[] data){
+    void Write(Change c,string value,byte[] data,bool createOnly=false){
         if(c.Key!=null)WriteValue(c.Key,c.Name,value);
-        else Replace(c.PathName,data,value==c.After?c.Before:c.After);
+        else Replace(c.PathName,data,value==c.After?c.Before:c.After,createOnly);
         if(Current(c)!=value)throw new IOException("Could not verify setup change.");
     }
+    bool GuardFile(Change c)=>string.Equals(c.PathName,Path.Combine(InstallDir,"ThreadGuard.exe"),StringComparison.OrdinalIgnoreCase);
+    bool RetiresGuard(Change c,string desired)=>desired==null && (c.Key==SetupRegistry.GuardCommand || GuardFile(c));
+
+    // Without a backup name Windows can lose the destination during a failed
+    // replacement (1176). Only a journaled file replacement has two digests.
+    static bool MissingReplacement(Change c,string value)=>value==null && c.PathName!=null &&
+        c.Before!=null && c.Before!=c.After && c.After?.Length==64 && c.After.All(Uri.IsHexDigit);
 
     // Write the complete rollback record before touching any installed file. Repeated
     // launcher copies share one backup. Only managed files and named values participate.
     internal void Commit(Action<string> report){
         if(Integration.Exists(Pending))throw new InvalidOperationException("Finish recovery before making further changes.");
         if(changes.Steps.Count==0)return;
+        bool retiresGuard=changes.Steps.Any(c=>RetiresGuard(c,c.After));
+        if(retiresGuard)SetupRegistry.CheckGuardRemoval();
         foreach(var c in changes.Steps){
             if(Current(c)!=c.Before)throw new IOException("A setup target changed before installation.");
             if(c.Key!=null || c.Before==null || changes.Originals.ContainsKey(c.Before))continue;
@@ -220,6 +229,7 @@ internal sealed class SetupPlan {
             int n=0;
             foreach(var c in changes.Steps){
                 if(Current(c)!=c.Before)throw new IOException("An installation target changed.");
+                if(RetiresGuard(c,c.After))SetupRegistry.CheckGuardRemoval();
                 Write(c,c.After,c.Replacement);
                 report("Applied "+(++n)+" of "+changes.Steps.Count+" changes");
 #if SETUP_TESTS
@@ -228,6 +238,7 @@ internal sealed class SetupPlan {
             }
             foreach(var c in changes.Steps)
                 if(Current(c)!=c.After)throw new IOException("Setup could not confirm the final files.");
+            if(retiresGuard)SetupRegistry.CheckGuardRemoval();
             File.Delete(Pending);
 #if SETUP_TESTS
         }catch(SimulatedExit){throw;
@@ -258,27 +269,52 @@ internal sealed class SetupPlan {
             catch(UnauthorizedAccessException){}
         }
         bool retiresGuard=false;
+        var missingFiles=new HashSet<Change>();
         foreach(var c in journal.Steps){
             var value=Current(c);
-            if(value!=c.Before && value!=c.After)
+            if(MissingReplacement(c,value))missingFiles.Add(c);
+            else if(value!=c.Before && value!=c.After)
                 throw new InvalidOperationException("A file changed since setup stopped. Recovery left that change in place. Keep the setup record for review.");
-            if(value!=null && c.Before==null && (c.Key==SetupRegistry.GuardCommand ||
-               string.Equals(c.PathName,Path.Combine(InstallDir,"ThreadGuard.exe"),StringComparison.OrdinalIgnoreCase)))
-                retiresGuard=true;
+            if(value!=null && RetiresGuard(c,c.Before))retiresGuard=true;
             if(c.Key==null && c.Before!=null){
                 var bytes=Convert.FromBase64String(journal.Originals[c.Before]);
                 if(Integration.Digest(bytes)!=c.Before)throw new InvalidDataException("Incomplete setup backup.");
             }
         }
-        // A Windows default chosen after the interruption is outside the
-        // journal. Keep the entire installation and journal intact for retry.
+        // A choice in Windows can change while we undo registration. Remember
+        // only matched Guard values and bytes so a late selection can be kept.
         if(retiresGuard)SetupRegistry.CheckGuardRemoval();
-        foreach(var c in journal.Steps.AsEnumerable().Reverse()){
-            var value=Current(c);
-            if(value==c.Before)continue;
-            if(value!=c.After)throw new IOException("A file changed during recovery.");
-            Write(c,c.Before,c.Key==null && c.Before!=null?Convert.FromBase64String(journal.Originals[c.Before]):null);
+        var guard=new Stack<Change>();
+        try{
+            foreach(var c in journal.Steps.AsEnumerable().Reverse()){
+                var value=Current(c);
+                if(value==c.Before)continue;
+                bool missing=missingFiles.Contains(c);
+                if(value!=(missing?null:c.After))throw new IOException("A file changed during recovery.");
+                if(retiresGuard && (GuardFile(c) || SetupRegistry.GuardValue(c.Key))){
+                    SetupRegistry.CheckGuardRemoval();
+                    if(GuardFile(c) && value!=null){
+                        c.Replacement=File.ReadAllBytes(c.PathName);
+                        if(Integration.Digest(c.Replacement)!=value)throw new IOException("Thread Guard changed during recovery.");
+                    }
+                    if(!missing)guard.Push(c);
+                }
+                Write(c,c.Before,c.Key==null && c.Before!=null?Convert.FromBase64String(journal.Originals[c.Before]):null,missing);
+#if SETUP_TESTS
+                AfterRollback?.Invoke();
+#endif
+            }
+            if(retiresGuard)SetupRegistry.CheckGuardRemoval();
+        }catch{
+            // Never overwrite edits made by another application during rollback.
+            foreach(var c in guard){
+                if(Current(c)==c.Before)Write(c,c.After,c.Replacement,c.Before==null);
+            }
+            throw;
         }
         File.Delete(Pending);
     }
+#if SETUP_TESTS
+    internal Action AfterRollback;
+#endif
 }
