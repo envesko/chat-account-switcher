@@ -1,0 +1,51 @@
+# Windows acceptance results
+
+## 0.3.0-preview.5
+
+### Earlier Windows guest run
+
+On December 26, 2026, we tested an earlier unsigned x64 installer built from `a40ccd4f386be1d1af08988df5e4d57daeb21715`. Its SHA-256 is below. The public build includes later changes to process checks, launching and setup. The guest results apply only to this earlier file.
+
+~~~text
+b1fa5357495fd90eee44bcc8761e8b958486bc02a8bddd1ef5e36c60fb3afb1e
+~~~
+
+The disposable guest ran Windows build 26100. The switcher ran with a limited token on an administrator account. Only Windows package deployment used elevated rights. The test used fictional profiles, signed-out ChatGPT windows and synthetic links. Windows installed Store-signed ChatGPT packages directly with `Add-AppxPackage`, from 26.1215.2850.0 to 26.1218.6710.0.
+
+| Area | Observed in the guest | Still to verify |
+| --- | --- | --- |
+| Installation | All three options started off. Cancel left no app folder, shortcuts or registrations. Installation created the selected shortcuts and advertised Thread Guard without changing the browser choice. | Repeat on a dedicated standard account and with a redirected desktop. |
+| First use | Dismissing the guide created no profiles and opened no app. The manager saved Personal, Business and Studio in separate folders. | Conflicts with existing user shortcuts. |
+| Parallel windows | Personal and Business each opened a responsive window with a distinct data path, taskbar ID and icon. Studio and the default instance stayed closed. | Independent sign-ins, restart and deliberate use alongside a stock window. |
+| Browser returns | Seven cases with profiles closed and five with windows open passed. Direct and nested thread links were blocked. Cancellation selected nothing. Each synthetic return went only to the chosen running profile. | Live browser defaults, provider consent and completed reconnection for both accounts. |
+| Recovery | The update monitor reopened only Personal and Business after deployment. A log reader stopped during the first run. An independent check confirmed the windows, then a corrected driver completed an unattended repeat. Reapplying the older package opened no profiles. | Delivery through Microsoft Store, user cancellation and manually reopening a profile mid-update. |
+| Repair and removal | Repair restored a missing Start shortcut and launcher. Uninstall through Windows Settings removed the owned programs, shortcuts, registrations and temporary executable. The catalog, three markers and six sample files kept their hashes. Reinstall retained the profile IDs. | A changed default handler and interrupted setup in a dedicated standard account. |
+
+### Separate offline checks
+
+On December 26, 2026, we checked the Windows build with the revised account and setup checks. Its installer SHA-256 was `1b83e7306dd75d93282b300e549d59096d80365615740ece6c479dc46dcccf5f`. Compare the installer hash in the release notes before applying these results to a download.
+
+- Three archived builds passed local migration and restoration checks with sample data. Their binaries and private fixtures are excluded from the public source. Test a live legacy default handler separately.
+- On Windows build 26300, 935 native window checks passed, including 35 [Windows accessibility and keyboard checks](Accessibility.md). Narrator, real Windows contrast themes and mixed-scale displays still need hands-on checks.
+- Windows confirmed the test process owner and executable path. Simulated rows covered two Windows accounts and inaccessible processes. The switcher keeps unknown owners in scope regardless of session. If Windows cannot verify either the owner or the path of a possible helper, setup can report it as busy. A real fast user switch remains untested.
+- A sample launch overlapping archive or removal kept the profile listed. Recovery refused to remove a simulated default handler. A real Windows shortcut with a changed icon failed the removal check and remained eligible for repair.
+- The [endpoint measurements](Traffic.md#what-we-measured) cover offline demos and native dialogs. They exclude ChatGPT, browsers and live reconnects.
+
+See the [release plan](Roadmap.md) and [Windows guest instructions](GuestTesting.md). Keep the [accessibility evidence](Accessibility.md) with the results.
+
+## Check the build
+
+Run the [build procedure](Building.md) from the feature checkout. Keep the output folder, test transcript and manifest together locally. The installer file in the staged release must have the same SHA-256 as the one built and tested. Check the release folder again after copying. Review both offline demos from their ZIPs.
+
+The extracted manager demo tests import, a skipped profile, an independent startup setting, simulated reconnection, guide cancellation and the sample connection check. The setup demo uses inert files. A private desktop can exercise Windows paint and focus without using the owner's profile windows. These checks do not exercise the Windows Store, a real provider or a user-selected link association.
+
+## Repeat the checks
+
+Test the exact installer from the draft. Record its SHA-256, Windows build, account type, ChatGPT package and browser version when relevant. Repeat the scenarios above on a disposable standard account. Test the link handler absent, registered and selected, and try an older installation with its original chooser. Verify later profile edits survive restoration. Use fictional names and keep account screenshots, callbacks and consent pages out of reports.
+
+## Before external testing
+
+- Choose a canonical project download, verify name availability and confirm the support and private reporting channels. Put the project's verified download and reporting links in the release listing.
+- Share the exact installer checksum independently of the download. Do not publish the source staging directory, historical test fixtures, installed copies, Store packages or logs.
+- Start with a small developer group. Stop distribution on profile mix-ups, unexpected launches, sign-in loss, a misrouted callback or a failed restoration. Keep the same installer available for repair and document any limitation before resuming.
+- Code signing and upgrades between Chat Account Switcher releases remain deferred. Avoid offering this candidate to people who rely on an existing setup-managed preview.

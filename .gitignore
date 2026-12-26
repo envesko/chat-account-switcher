@@ -22,6 +22,7 @@
 
 # Local test inputs, release downloads and signing material
 /release-assets/
+/windows-build.md
 *.pem
 *.pdb
 *.cer

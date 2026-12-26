@@ -1,0 +1,104 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.ref_name }}
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  PYTHONNOUSERSITE: '1'
+
+jobs:
+  draft:
+    name: Prepare unpublished Windows downloads
+    if: github.event_name == 'push' && github.event.created && !github.event.deleted
+    runs-on: windows-2025
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: write
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release tag, source version and main history
+        run: python.exe release_assets.py check
+
+      - name: Check tracked files and release handling
+        run: |
+          python.exe release_privacy.py
+          if ($LASTEXITCODE) { throw 'Source review failed.' }
+          python.exe verify/PrivacyCheck.py
+          if ($LASTEXITCODE) { throw 'Privacy tests failed.' }
+          python.exe verify/DeliveryCheck.py
+
+      # Windows downloads stay in the draft until a maintainer approves them.
+      - name: Look for an interrupted draft from this run
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python.exe release_draft.py resume
+
+      - name: Build and test the unsigned Windows installer
+        if: steps.draft.outputs.release_id == ''
+        run: .\release.ps1
+
+      - name: Verify the full ZIP and standalone installer
+        if: steps.draft.outputs.release_id == ''
+        run: python.exe release_assets.py stage
+
+      - name: Record the original build and download hashes
+        id: record
+        if: steps.draft.outputs.release_id == ''
+        run: python.exe release_draft.py record
+
+      - name: Keep only the build record in Actions
+        if: steps.draft.outputs.release_id == ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.record.outputs.name }}
+          path: windows-build.md
+          if-no-files-found: error
+
+      - name: Attach verified files to the draft for manual publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_ID: ${{ steps.draft.outputs.release_id }}
+        run: python.exe release_draft.py prepare
+
+  verify:
+    name: Verify the published release without rebuilding
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check published tag and release identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          python3 release_assets.py check
+          python3 release_draft.py verify

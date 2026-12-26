@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a change to the Windows profile workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the task using fictional profiles. Keep account details, callback links and sign-in information private.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where you get stuck or what you have to repeat.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should happen instead?
+      description: Include what should stay unchanged in the other open profiles.
+    validations:
+      required: true
