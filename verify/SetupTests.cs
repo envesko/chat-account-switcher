@@ -349,12 +349,10 @@ internal static partial class SetupTests {
             var fresh=new SetupInfo{Version=new SetupPayload().Version};
             var upgrade=new SetupInfo{Installed=true,Upgrade=true,Count=4,Version=fresh.Version,Previous="0.1.0-preview.1",
                 Options=new SetupOptions{Guard=true,Recovery=true}};
-            void Check(Form f,string title){
+            void Check(ProfileWindow f,string title){
                 using(f){
-                    f.TopLevel=false;
-                    f.FormBorderStyle=FormBorderStyle.None;
-                    f.Visible=true;
-                    f.CreateControl();f.PerformLayout();
+                    bool gallery=zoom==1 && text==1 && mode!=Appearance.Contrast;
+                    GalleryCapture.Park(f,gallery);
                     Need(f.Text=="Chat Account Switcher Setup" && f.AccessibleName==f.Text,"native setup caption");
                     foreach(Control c in f.Controls){
                         if(!c.Visible || f.AutoScroll)continue;
@@ -365,11 +363,8 @@ internal static partial class SetupTests {
                                 Need(TextRenderer.MeasureText(box.Text,box.Font,Size.Empty,Style.Single).Width<=box.Width-(int)(94*zoom),"setting width "+box.Text);
                     }
                     total++;
-                    if(zoom==1 && text==1 && mode!=Appearance.Contrast){
-                        using(var bitmap=new Bitmap(f.Width,f.Height)){
-                            f.DrawToBitmap(bitmap,f.ClientRectangle);
-                            bitmap.Save(Path.Combine(Artifacts,"setup-"+title+"-"+mode+".png"),System.Drawing.Imaging.ImageFormat.Png);
-                        }
+                    if(gallery){
+                        GalleryCapture.Save(f,Path.Combine(Artifacts,"setup-"+title+"-"+mode+".png"));
                     }
                 }
             }

@@ -42,7 +42,7 @@ try{
         "Verified $name $version with $expected embedded programs"
     }
     if($Test){
-        dotnet $compiler @common @base /target:exe /main:SetupTests '/define:SETUP_PREVIEW;SETUP_TESTS' /out:artifacts\SetupTests.exe verify\SetupTests.cs verify\MigrationTests.cs
+        dotnet $compiler @common @base /target:exe /main:SetupTests '/define:SETUP_PREVIEW;SETUP_TESTS' /out:artifacts\SetupTests.exe verify\SetupTests.cs verify\MigrationTests.cs tests\GalleryCapture.cs
         if($LASTEXITCODE){throw 'Setup tests did not compile.'}
         & .\artifacts\SetupTests.exe
         if($LASTEXITCODE){throw 'Setup tests failed.'}

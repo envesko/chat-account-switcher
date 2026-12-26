@@ -135,11 +135,15 @@ internal sealed class ManagerWindow : ProfileWindow {
     readonly Choice add,archive,settings;
     readonly Label subtitle;
     readonly int listTop;
+    readonly Func<int> workAreaHeight;
     bool archived;
     readonly ToolTip tips=new ToolTip();
     protected override void Dispose(bool disposing){if(disposing)tips.Dispose();base.Dispose(disposing);}
-    internal ManagerWindow(Profiles profiles,Style style):base(style,"Profiles"){
+    internal ManagerWindow(Profiles profiles,Style style)
+        :this(profiles,style,()=>Screen.FromPoint(Cursor.Position).WorkingArea.Height){}
+    internal ManagerWindow(Profiles profiles,Style style,Func<int> workAreaHeight):base(style,"Profiles"){
         this.profiles=profiles;
+        this.workAreaHeight=workAreaHeight;
         settings=new Choice(ui,"Settings","",4,DialogResult.None){Icon=Symbol.Gear,IconOnly=true};
         settings.Click+=(s,e)=>Execute(Settings);
         tips.SetToolTip(settings,"Settings");
@@ -319,7 +323,7 @@ internal sealed class ManagerWindow : ProfileWindow {
             tips.SetToolTip(archive,archive.Text);
             heading.Width=subtitle.Width=(showArchive?archive:settings).Left-pad-ui.Px(12);
             int size=ui.Px(62),y=0,order=0,running=0;
-            int max=Math.Max(ui.Px(90),Math.Min(ui.Px(420),Screen.FromPoint(Cursor.Position).WorkingArea.Height-listTop-ui.Px(161)));
+            int max=Math.Max(ui.Px(90),Math.Min(ui.Px(420),workAreaHeight()-listTop-ui.Px(161)));
             int pitch=ui.Px(82);
             int measure=contentWidth-size-Math.Max(ui.Px(14),SystemInformation.VerticalScrollBarWidth);
             foreach(var item in items)pitch=Math.Max(pitch,Choice.RowHeight(ui,item.Name,measure,true));
@@ -374,7 +378,7 @@ internal sealed class ManagerWindow : ProfileWindow {
             add.Icon=archived?Symbol.Back:Symbol.Add;
             add.Text=archived?"Back to profiles":"Add profile";add.AccessibleName=add.Text;
             add.SetBounds(left,line,contentWidth+pad-left,add.Height);
-            ClientSize=new Size(contentWidth+2*pad,add.Bottom+ui.Px(28));
+            SizeToContent(add.Bottom);
             Fit();
         }finally{list.ResumeLayout(true);ResumeLayout(true);}
         if(activeId!=null)ActiveControl=restoreFocus??add;

@@ -4,9 +4,11 @@
 
 **Keep work and personal accounts open side by side in ChatGPT Desktop.** Give each profile its own shortcut and choose which window receives a browser reconnect.
 
-[Windows downloads and checksums](https://github.com/envesko/chat-account-switcher/releases/tag/v0.3.0-preview.5) · [Quick start](../QUICKSTART.md) · [Network traffic](../docs/Traffic.md) · [Privacy](../PRIVACY.md) · [Support](../SUPPORT.md)
+[Windows downloads and checksums](https://github.com/envesko/chat-account-switcher/releases/tag/v0.3.0-preview.6) · [Quick start](../QUICKSTART.md) · [Network traffic](../docs/Traffic.md) · [Privacy](../PRIVACY.md) · [Support](../SUPPORT.md)
 
-**0.3.0-preview.5** · Windows x64 · [MIT](../LICENSE) · Unsigned developer preview by **Envesko**
+**0.3.0-preview.6** · Windows x64 · [MIT](../LICENSE) · Unsigned developer preview by **Envesko**
+
+**Already using preview.5?** Keep your installation. For the corrected galleries, verify and extract the Windows ZIP, then extract a demo from `demos`. Open `Gallery.html` in ManagerDemo or `Screens.html` in SetupDemo.
 
 Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same release. To try the offline demos first, choose the Windows x64 ZIP and its checksum. Compare the file you download with the SHA-256 table in the GitHub release description. Stop if a file is missing or its checksum differs.
 
@@ -23,7 +25,7 @@ Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same rele
 
 The switcher starts the installed app with separate local folders. It has no analytics or automatic report upload. ChatGPT Desktop, your browser, connected services and the Microsoft Store still use the network.
 
-Windows reported no TCP or UDP endpoints in **11 paired readings** of the interrupted-launch check or in **51 paired readings** of earlier native dialog and demo tests. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) identify both builds and the processes we checked.
+During preview.5 testing, Windows reported no TCP or UDP endpoints in **11 paired readings** of the interrupted-launch check or in **51 paired readings** of earlier native dialog and demo tests. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) identify both builds and the processes we checked.
 
 When you choose Thread Guard as the Windows handler for Codex links, a reconnect can include a private authorization code. The picker checks the running window again before passing the link to Desktop. Keep that window open. If it closes during the handoff, Desktop may reopen the selected profile. Thread Guard records the latest time, category and outcome without the full link or code. It blocks direct links to individual Codex threads.
 
