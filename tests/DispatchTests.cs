@@ -26,6 +26,12 @@ internal static class DispatchTests {
         if(!value)throw new Exception("Handoff check failed: "+description);
     }
     internal static void Run(){
+        var store=new Catalog(System.IO.Path.GetFullPath(System.IO.Path.Combine("artifacts","send-"+Guid.NewGuid().ToString("N"))));
+        int deliveries=0;
+        foreach(var last in new[]{Closed,Busy,Restarted,Running}){
+            using var sent=DesktopProfile.StartDelivery(store,Running,()=>last,()=>{deliveries++;return null;});
+            Check(deliveries==(last.Same(Running)?1:0),"final check before delivery");
+        }
         const string connector="codex://connector/oauth_callback/example";
         const string sample=connector+"?code=placeholder&state=synthetic";
         const string settings="codex://settings/connections";

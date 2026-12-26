@@ -23,12 +23,15 @@ The disposable guest ran Windows build 26100. The switcher ran with a limited to
 
 ### Separate offline checks
 
-On December 26, 2026, we checked the Windows build with the revised account and setup checks. Its installer SHA-256 was `1b83e7306dd75d93282b300e549d59096d80365615740ece6c479dc46dcccf5f`. Compare the installer hash in the release notes before applying these results to a download.
+On December 26, 2026, we checked the Windows build with the revised launch, setup and recovery behavior. Its installer SHA-256 was `1d52b3d08dfa6cf6740bffd9734c4768df310d9cea6f06f75185cb704af88609`. Compare it with the `ProfileSetup.exe` row in the SHA-256 table in the [GitHub release description](https://github.com/envesko/chat-account-switcher/releases/tag/v0.3.0-preview.5) before applying these results to a download.
 
 - Three archived builds passed local migration and restoration checks with sample data. Their binaries and private fixtures are excluded from the public source. Test a live legacy default handler separately.
 - On Windows build 26300, 935 native window checks passed, including 35 [Windows accessibility and keyboard checks](Accessibility.md). Narrator, real Windows contrast themes and mixed-scale displays still need hands-on checks.
 - Windows confirmed the test process owner and executable path. Simulated rows covered two Windows accounts and inaccessible processes. The switcher keeps unknown owners in scope regardless of session. If Windows cannot verify either the owner or the path of a possible helper, setup can report it as busy. A real fast user switch remains untested.
-- A sample launch overlapping archive or removal kept the profile listed. Recovery refused to remove a simulated default handler. A real Windows shortcut with a changed icon failed the removal check and remained eligible for repair.
+- Two simulated launchers shared a Windows file lock. A queued request saw the first launch and avoided a duplicate. A locked process record stopped the newly started test child. A pending archive or removal kept the profile listed.
+- The setup tests restored a missing replacement from the journal and preserved a simulated Windows default selected during removal, disablement or rollback. A private registry hive covered the case where the shell reported a fallback. A real Windows shortcut with an edited icon remained in place.
+- A stalled test query exited on timeout. A profile removed during a simulated update did not prevent recovery of the next profile. The guest script distinguished a reused process ID from the original process using synthetic start times.
+- The reconnect picker rejected a changed process in simulated delivery checks. Desktop can reopen the selected profile if it exits during the handoff. A live provider return remains untested.
 - The [endpoint measurements](Traffic.md#what-we-measured) cover offline demos and native dialogs. They exclude ChatGPT, browsers and live reconnects.
 
 See the [release plan](Roadmap.md) and [Windows guest instructions](GuestTesting.md). Keep the [accessibility evidence](Accessibility.md) with the results.

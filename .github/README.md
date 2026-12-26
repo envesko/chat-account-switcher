@@ -8,7 +8,7 @@
 
 **0.3.0-preview.5** · Windows x64 · [MIT](../LICENSE) · Unsigned developer preview by **Envesko**
 
-Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same release. To try the offline demos first, choose the Windows x64 ZIP and its checksum. Compare the file you download with its SHA-256 in the release notes. Stop if a file is missing or its checksum differs.
+Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same release. To try the offline demos first, choose the Windows x64 ZIP and its checksum. Compare the file you download with the SHA-256 table in the GitHub release description. Stop if a file is missing or its checksum differs.
 
 **The installer is unsigned.** Windows may warn that it can’t verify the publisher. Read the [checksum and setup instructions](../QUICKSTART.md) before running it. Use a spare Windows account for this preview.
 
@@ -17,15 +17,15 @@ Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same rele
   <img src="../screenshots/callback.png" width="48%" alt="The reconnect picker offers Personal and Studio. Business is unavailable because it is closed.">
 </p>
 
-*The offline demo uses fictional profiles. A reconnect can only go to a running profile.*
+*The offline demo uses fictional profiles. The reconnect picker lets you select a running profile and disables closed ones.*
 
 ## What connects to the internet?
 
 The switcher starts the installed app with separate local folders. It has no analytics or automatic report upload. ChatGPT Desktop, your browser, connected services and the Microsoft Store still use the network.
 
-In five isolated tests of the preview, Windows reported no TCP or UDP endpoints in **43 paired readings** of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
+In five isolated tests of the preview, Windows reported no TCP or UDP endpoints in **51 paired readings** of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
 
-When you choose Thread Guard as the Windows handler for Codex links, a reconnect can include a private authorization code. The picker checks the running window again before passing the link to Desktop. Thread Guard records the latest time, category and outcome without the full link or code. It blocks direct links to individual Codex threads.
+When you choose Thread Guard as the Windows handler for Codex links, a reconnect can include a private authorization code. The picker checks the running window again before passing the link to Desktop. Keep that window open. If it closes during the handoff, Desktop may reopen the selected profile. Thread Guard records the latest time, category and outcome without the full link or code. It blocks direct links to individual Codex threads.
 
 Read [what travels where](../docs/Traffic.md) and [what stays on this PC](../PRIVACY.md) before enabling browser handoffs.
 

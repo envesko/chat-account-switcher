@@ -43,8 +43,9 @@ internal static class PrivateMigration {
         notifications++;
     }
     // The association choice is a fixture. Real Explorer and Windows defaults are out of scope.
+    static string handler=Guard;
     internal static string SelectedHandler(int kind){
-        if(kind==20)return Guard;
+        if(kind==20)return handler;
         Require(kind==1,"Unexpected association query");
         return Read(SetupRegistry.GuardCommand,"");
     }
@@ -73,6 +74,18 @@ internal static class PrivateMigration {
 
     static void Prepare(){
         Require(!File.Exists(Self) && !File.Exists(Path.Combine(Programs,"setup-state.json")),"Expected a fresh sample");
+        // The shell may already report a fallback after the command disappears.
+        // Only this test process can see the simulated selection in its app hive.
+        const string choice=@"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\codex\UserChoice";
+        handler="Other.App";
+        try{
+            SetupRegistry.CheckGuardRemoval();
+            using(var key=Hive.CreateSubKey(choice))key.SetValue("ProgId",Guard);
+            bool blocked=false;
+            try{SetupRegistry.CheckGuardRemoval();}catch(InvalidOperationException){blocked=true;}
+            Require(blocked && Read(choice,"ProgId")==Guard,"Explicit handler selection was ignored or changed");
+            Console.WriteLine("PASS  Private hive selection protected when the simulated shell reported a fallback");
+        }finally{handler=Guard;}
         var catalog=new Catalog(Root);
         Require(catalog.All.Count==2 && catalog.All.All(p=>p.Legacy && catalog.ValidateStorage(p)),"Expected two archived sample profiles");
         foreach(var p in catalog.All)

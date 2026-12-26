@@ -52,7 +52,7 @@ The original ChatGPT shortcut still opens the default app. Open each profile thr
 
 1. Select **Settings > Setup guide > Connection check**. If Thread Guard is unregistered, close the manager and use **Repair** in setup to enable **Offer Thread Guard for Codex links**.
 2. Select **Open Default apps**. In Windows Settings, search for the `codex` link type and select **Chat Account Switcher Thread Guard**. A previous independent registration can appear as **Profile Manager Thread Guard**. Return to the switcher and select **Check again**. The expected result is **Default for Codex**.
-3. Start a reconnect in the intended ChatGPT window. Leave it open. If the browser asks to open Thread Guard, confirm only a request you started. Pick that same running profile. If uncertain, cancel and start over.
+3. Start a reconnect in the intended ChatGPT window and leave it open. If the browser asks to open Thread Guard, confirm only a request you started. Pick that same running profile. If uncertain, cancel and start over. If the window closes during the handoff, Desktop may reopen that profile. Check the connection there before trying again.
 
 With Thread Guard selected, links to individual Codex threads from the browser are blocked. A check of the Windows association cannot confirm that a provider accepted a reconnect. To undo the change, choose your previous handler in Default apps.
 

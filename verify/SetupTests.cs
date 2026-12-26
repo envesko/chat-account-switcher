@@ -96,6 +96,75 @@ internal static partial class SetupTests {
         Need(State(root).SequenceEqual(snapshot),"recovery retry incomplete");
         Console.WriteLine("Late first-install interruption and recovery with a later file change passed.");
     }
+    static void InterruptedReplacement(){
+        string root=Fresh();
+        var plan=new SetupPlan(root);
+        Directory.CreateDirectory(plan.InstallDir);
+        var first=Path.Combine(plan.InstallDir,"ProfileManager.exe");
+        var second=Path.Combine(plan.InstallDir,"Recovery.exe");
+        File.WriteAllText(first,"original manager");
+        File.WriteAllText(second,"original recovery");
+        var before=State(root);
+        plan.Put(first,SetupPlan.Fingerprint(first),new byte[]{1});
+        plan.Put(second,SetupPlan.Fingerprint(second),new byte[]{2});
+        // Simulate the filesystem left by ERROR_UNABLE_TO_MOVE_REPLACEMENT
+        // without making the test depend on Windows producing that rare error.
+        plan.AfterWrite=n=>{
+            if(n!=1)return;
+            File.Delete(second);
+            throw new SetupPlan.SimulatedExit();
+        };
+        try{plan.Commit(_=>{});throw new Exception("No replacement interruption.");}
+        catch(SetupPlan.SimulatedExit){}
+        Need(!File.Exists(second) && File.Exists(plan.Pending),"missing replacement fixture");
+        new SetupPlan(root).Recover(_=>{});
+        Need(State(root).SequenceEqual(before),"missing replacement not restored from journal");
+        Console.WriteLine("Recovered a missing replacement and the preceding write.");
+    }
+    static void GuardSelectedDuringChange(){
+        const string handler="Envesko.ChatGPT.ThreadGuard";
+        foreach(bool uninstall in new[]{true,false}){
+            string root=Fresh();
+            var app=new SetupService(root,new SetupPayload());
+            Run(app,SetupAction.Install,new SetupOptions{Guard=true});
+            var before=State(root);
+            var plan=new SetupPlan(root);
+            bool changed=false;
+            app.AfterWrite=n=>{
+                if(plan.ReadValue(SetupRegistry.GuardCommand,"")==null){
+                    changed=true;
+                    SetupRegistry.SampleDefault=handler;
+                }
+            };
+            try{
+                Reject(()=>Run(app,uninstall?SetupAction.Remove:SetupAction.Repair,new SetupOptions{Guard=false}),
+                    "default changed during handler retirement");
+                Need(changed && State(root).SequenceEqual(before),"selection lost during handler retirement");
+            }finally{SetupRegistry.SampleDefault=null;}
+        }
+        string fresh=Fresh();
+        var service=new SetupService(fresh,new SetupPayload());
+        var rollback=new SetupPlan(fresh);
+        service.AfterWrite=n=>{
+            if(rollback.ReadValue(@"Software\RegisteredApplications","Chat Account Switcher Thread Guard")!=null)
+                throw new SetupPlan.SimulatedExit();
+        };
+        try{Run(service,SetupAction.Install,new SetupOptions{Guard=true});throw new Exception("No registration interruption.");}
+        catch(SetupPlan.SimulatedExit){}
+        rollback.AfterRollback=()=>{
+            if(rollback.ReadValue(SetupRegistry.GuardCommand,"")==null)SetupRegistry.SampleDefault=handler;
+        };
+        try{
+            Reject(()=>rollback.Recover(_=>{}),"default changed during recovery");
+            Need(File.Exists(rollback.Pending) && File.Exists(Path.Combine(rollback.InstallDir,"ThreadGuard.exe")) &&
+                rollback.ReadValue(SetupRegistry.GuardCommand,"")==SetupRegistry.CommandFor(rollback) &&
+                rollback.ReadValue(@"Software\RegisteredApplications","Chat Account Switcher Thread Guard")!=null,
+                "rollback left a selected handler unavailable");
+        }finally{SetupRegistry.SampleDefault=null;}
+        Run(new SetupService(fresh,new SetupPayload()),SetupAction.Recover);
+        Need(State(fresh).Length==0,"rollback could not resume after changing the default");
+        Console.WriteLine("Late handler selection survived removal, disablement and rollback.");
+    }
     static void WindowsNames(){
         const string apps=@"Software\RegisteredApplications";
         const string app=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Envesko.ProfileManager";
@@ -326,7 +395,8 @@ internal static partial class SetupTests {
         try{
             if(!SetupPayload.Preview)throw new Exception("Only the isolated setup harness may run.");
             Application.EnableVisualStyles();
-            LockAndConflict();InterruptedRegistration();WindowsNames();Lifecycle();DamagedProfile();NativePayload();Migration();Layouts();
+            LockAndConflict();InterruptedRegistration();InterruptedReplacement();GuardSelectedDuringChange();
+            WindowsNames();Lifecycle();DamagedProfile();NativePayload();Migration();Layouts();
             return 0;
         }catch(Exception ex){Console.WriteLine(ex);return 1;}
     }

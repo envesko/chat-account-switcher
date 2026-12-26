@@ -16,6 +16,7 @@ internal static class SetupRegistry {
     const string GuardSuffix=" Thread Guard";
 
     internal const string GuardCommand=Command;
+    internal static bool GuardValue(string key)=>key!=null && key!=Uninstall;
     internal static string CommandFor(SetupPlan plan)=>"\""+Path.Combine(plan.InstallDir,"ThreadGuard.exe")+"\" \"%1\"";
     internal static bool Existing(SetupPlan plan){
         var current=plan.ReadValue(Command,"");
@@ -57,6 +58,11 @@ internal static class SetupRegistry {
     internal static void CheckGuardRemoval(){
 #if SETUP_NATIVE
         CheckDefault(TaskbarProfile.Handler(20));
+        // The shell may already report a fallback after a command is removed.
+        // Also check the user's explicit choice. Never write the association.
+        using(var choice=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+            @"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\codex\UserChoice"))
+            CheckDefault(choice?.GetValue("ProgId") as string);
 #elif SETUP_TESTS
         CheckDefault(SampleDefault);
 #endif

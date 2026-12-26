@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 internal sealed class DesktopProfile : IProfile {
     const string Family="OpenAI.Codex_2p2nqsd0c76g0";
-    readonly string root,launcher,marker,ui,home,pidFile;
+    readonly string root,launcher,marker,ui,home;
     readonly string baseDir,id;
     DateTime requested;
     internal DesktopProfile(Profile profile,string baseDir){
@@ -20,7 +20,6 @@ internal sealed class DesktopProfile : IProfile {
         marker=profile.Marker;
         ui=Path.Combine(root,"DesktopData");
         home=Path.Combine(root,"Home");
-        pidFile=Path.Combine(root,"desktop.pid");
     }
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode)]
     static extern int GetPackageFamilyName(IntPtr process,ref uint length,StringBuilder name);
@@ -50,6 +49,7 @@ internal sealed class DesktopProfile : IProfile {
         var unavailable=new Snapshot(ProfileStatus.Unavailable);
         try {
             if(!ValidRoot())return unavailable;
+            string pidFile=Catalog.DesktopState(root);
             if(!File.Exists(pidFile))return closed;
             if(!Regular(pidFile))return unavailable;
             string saved=File.ReadAllText(pidFile).Trim();
@@ -102,6 +102,14 @@ internal sealed class DesktopProfile : IProfile {
         }
         return new Snapshot(ProfileStatus.Unavailable);
     }
+    // Serialize the final inspection and dispatch with other switcher launches
+    // and profile edits. Desktop accepts a directory, not a process handle.
+    // Never hold the writer while waiting for its response or focusing a window.
+    internal static Process StartDelivery(Catalog catalog,Snapshot expected,Func<Snapshot> inspect,Func<Process> start){
+        using(catalog.Writer()){
+            return expected.Same(inspect())?start():null;
+        }
+    }
     public bool Forward(Snapshot expected,string url) {
         var actual=Inspect(out Process proc);
         using(proc){
@@ -117,9 +125,8 @@ internal sealed class DesktopProfile : IProfile {
             env["CODEX_ELECTRON_USER_DATA_PATH"]=ui;
             env["CODEX_APP_SERVER_USE_LOCAL_DAEMON"]="0";
             env["CODEX_APP_SERVER_FORCE_CLI"]="1";
-            if(proc.HasExited) return false;
-            using(var child=Process.Start(info))
-                if(!child.WaitForExit(10000) || child.ExitCode!=0 || proc.HasExited) return false;
+            using(var child=StartDelivery(new Catalog(baseDir),expected,Inspect,()=>proc.HasExited?null:Process.Start(info)))
+                if(child==null || !child.WaitForExit(10000) || child.ExitCode!=0 || proc.HasExited) return false;
             proc.Refresh();
             IntPtr window=proc.MainWindowHandle;
             if(window!=IntPtr.Zero) {

@@ -63,7 +63,7 @@ internal static class RecoveryPlan {
     // membership before both the compatibility check and the actual launch.
     internal static bool Execute(IList<Target> targets,Func<string> next,Func<string,bool> stable,
         Func<string,bool> enabled,Func<bool> cancelled,
-        Func<Target,string,bool,bool> perform,Action<int,Step> report,Func<string,string,bool> alreadyOpen=null){
+        Func<Target,string,bool,Step> perform,Action<int,Step> report,Func<string,string,bool> alreadyOpen=null){
         if(targets.Count==0 || cancelled())return false;
         string version=next();
         if(cancelled() || !Upgrade(targets,version) ||
@@ -76,7 +76,11 @@ internal static class RecoveryPlan {
                 if(!enabled(target.Id)){report(i+1,Step.Skipped);break;}
                 if(alreadyOpen!=null && alreadyOpen(target.Id,version)){report(i+1,Step.Ready);break;}
                 report(i+1,check?Step.Checking:Step.Opening);
-                if(cancelled() || !perform(target,version,check))return false;
+                if(cancelled())return false;
+                var result=perform(target,version,check);
+                if(cancelled())return false;
+                if(result==Step.Skipped){report(i+1,Step.Skipped);break;}
+                if(result!=Step.Ready)return false;
                 if(!check)report(i+1,Step.Ready);
             }
         }
@@ -172,7 +176,7 @@ internal static class Recovery {
     }
     static Live Inspect(Profile profile){
         var root=CheckedRoot(profile);
-        var file=Path.Combine(root,"desktop.pid");
+        var file=Catalog.DesktopState(root);
         if(!File.Exists(file) || (File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)return null;
         string stamp=File.ReadAllText(file).Trim();
         int id;
@@ -202,10 +206,19 @@ internal static class Recovery {
         string ps=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe");
         var info=new ProcessStartInfo(ps,"-NoProfile -NonInteractive -Command \"$p=Get-AppxPackage OpenAI.Codex; if($p.Status -eq 'Ok' -and $p.SignatureKind -eq 'Store'){$p.PackageFullName}\""){
             UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true};
-        using(var p=Process.Start(info)){
-            if(!p.WaitForExit(10000)||p.ExitCode!=0)return null;
-            return p.StandardOutput.ReadToEnd().Trim();
+        using(var p=Process.Start(info))return ReadRegistration(p,10000);
+    }
+    internal static string ReadRegistration(Process probe,int timeoutMs){
+        if(probe==null)return null;
+        var output=probe.StandardOutput.ReadToEndAsync();
+        if(!probe.WaitForExit(timeoutMs)){
+            // This is the read-only package query we started, never Desktop.
+            try{probe.Kill();probe.WaitForExit(1500);}
+            catch(InvalidOperationException){} // Exited between the wait and Kill.
+            catch(System.ComponentModel.Win32Exception){}
+            return null;
         }
+        return probe.ExitCode==0 && output.Wait(1000)?output.Result.Trim():null;
     }
     static bool Ready(Live live,Profile profile,string version){
         return live.PackageName==version && live.App.MainWindowHandle!=IntPtr.Zero && live.App.Responding &&
@@ -234,8 +247,8 @@ internal static class Recovery {
         var verified=new Dictionary<int,string>();
         foreach(var profile in Active()){
             if(cancel)return false;
-            if(!File.Exists(Path.Combine(profile.Root(BaseDir),"desktop.pid")))continue;
             try{
+                if(!File.Exists(Catalog.DesktopState(profile.Root(BaseDir))))continue;
                 var live=Inspect(profile);
                 if(live!=null)using(live.App){
                     if(Ready(live,profile,version))verified.Add(live.App.Id,live.App.MainModule.FileName);
@@ -270,15 +283,16 @@ internal static class Recovery {
         }
         return false;
     }
-    static bool Restore(RecoveryPlan.Target target,string version,bool check){
+    static Step Restore(RecoveryPlan.Target target,string version,bool check){
         var profile=Current(target.Id);
-        if(profile==null || cancel)return false;
+        if(cancel)return Step.Incomplete;
+        if(profile==null)return Step.Skipped;
         string root=CheckedRoot(profile);
         string note=Path.Combine(root,"launch-status.txt");
         string marker=Path.Combine(root,"compatible-package.txt");
         Note(check?"Checking profile storage isolation":"Opening an isolated profile");
         var started=DateTime.UtcNow;
-        if(cancel)return false;
+        if(cancel)return Step.Incomplete;
         RunLauncher(root,check);
         // The packaged child can queue behind another profile's cold start.
         return Wait(()=>{
@@ -292,7 +306,7 @@ internal static class Recovery {
             }catch(IOException ex) when((ex.HResult&65535)==32){
                 return false; // The launcher is still writing the status or PID.
             }
-        },check?LaunchTiming.CheckSeconds:LaunchTiming.WindowSeconds);
+        },check?LaunchTiming.CheckSeconds:LaunchTiming.WindowSeconds)?Step.Ready:Step.Incomplete;
     }
     static void ShowRecovery(List<RecoveryPlan.Target> before,Deployment update){
         cancel=false;
