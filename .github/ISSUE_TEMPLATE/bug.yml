@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a problem you can reproduce with sample profiles.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. If the wrong account opened, a reconnect went to another profile, or private data appeared, follow the [private reporting instructions](https://github.com/envesko/chat-account-switcher/blob/main/SECURITY.md).
+
+        Use fictional names. Leave out account details, callback links, sign-in codes, file paths, logs and screenshots of signed-in windows.
+  - type: input
+    id: version
+    attributes:
+      label: Chat Account Switcher version
+      description: Use the release number or the commit you built.
+    validations:
+      required: true
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Where did it happen?
+      options:
+        - Fresh installation
+        - Existing or migrated installation
+        - Repair, recovery or uninstall
+        - Offline demo
+        - Source build
+        - Unsure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows build and ChatGPT Desktop version
+      description: Include the browser and version if relevant. For a demo, just the Windows build is enough.
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Start with the number of profiles and which ones were open.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Paraphrase any messages that contain personal details.
+    validations:
+      required: true
