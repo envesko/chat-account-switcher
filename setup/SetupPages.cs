@@ -156,7 +156,7 @@ internal sealed class SetupProgressPage : ProfileWindow {
         animation.Tick+=(s,e)=>{angle=(angle+14)%360;panel.Invalidate();};
         Shown+=(s,e)=>{if(!ui.Contrast && SystemInformation.IsMenuAnimationEnabled)animation.Start();};
         FormClosing+=(s,e)=>{if(!finished && e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
-        ClientSize=new Size(contentWidth+pad*2,next+pad);
+        SizeToContent(next);
         Fit();
     }
     internal void Report(string step){

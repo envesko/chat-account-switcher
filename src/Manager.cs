@@ -378,7 +378,7 @@ internal sealed class ManagerWindow : ProfileWindow {
             add.Icon=archived?Symbol.Back:Symbol.Add;
             add.Text=archived?"Back to profiles":"Add profile";add.AccessibleName=add.Text;
             add.SetBounds(left,line,contentWidth+pad-left,add.Height);
-            ClientSize=new Size(contentWidth+2*pad,add.Bottom+ui.Px(28));
+            SizeToContent(add.Bottom);
             Fit();
         }finally{list.ResumeLayout(true);ResumeLayout(true);}
         if(activeId!=null)ActiveControl=restoreFocus??add;

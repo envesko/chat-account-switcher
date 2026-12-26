@@ -9,7 +9,7 @@ using System.Collections.Generic;
 
 internal static class ManagerTests{
     static void Require(bool ok,string issue){if(!ok)throw new Exception("Manager: "+issue);}
-    static void Park(Form f)=>GalleryCapture.Park(f);
+    static void Park(ProfileWindow f)=>GalleryCapture.Park(f);
     static IEnumerable<Control> All(Control container){
         foreach(Control control in container.Controls){
             yield return control;
@@ -81,7 +81,7 @@ internal static class ManagerTests{
         foreach(Control c in f.Controls){
             if(!c.Visible || f.AutoScroll)continue;
             Require(c.Left>=0 && c.Top>=0 && c.Right<=f.ClientSize.Width && c.Bottom<=f.ClientSize.Height,
-                    (name??f.Text)+" outside parent: "+c.Text);
+                    (name??f.Text)+" outside parent: "+c.Text+" "+c.Bounds+" in "+f.ClientSize);
         }
         foreach(var panel in All(f).OfType<Panel>().Where(p=>p.Visible && p.AutoScroll))
             Require(!panel.HorizontalScroll.Visible,(name??f.Text)+" unexpected horizontal scrolling");
@@ -177,7 +177,7 @@ internal static class ManagerTests{
     }
     static void ShortGuideCapture(Profiles profiles){
         using(var guide=new SetupGuide(profiles,Night(),(owner,draft)=>throw new Exception("unexpected edit"))){
-            var full=guide.AutoScroll?guide.AutoScrollMinSize:guide.ClientSize;
+            var full=guide.LayoutSize;
             Park(guide);
             guide.AutoScrollMinSize=full;
             guide.ClientSize=new Size(full.Width+SystemInformation.VerticalScrollBarWidth,full.Height/2);
@@ -220,9 +220,9 @@ internal static class ManagerTests{
             Require(guide.DialogResult==DialogResult.Cancel && edits==2,"guide dismissal");
         }
         using(var view=new ConnectionCheck(profiles,Day(),Health.Example())){
-            // Reproduce a short display with Close focused before handle creation.
-            var full=view.AutoScroll?view.AutoScrollMinSize:view.ClientSize;
-            view.AutoScrollMinSize=full;
+            // A short display can cap even the scroll minimum before Close gets focus.
+            var full=view.LayoutSize;
+            view.AutoScrollMinSize=new Size(full.Width,full.Height*3/4);
             view.ClientSize=new Size(full.Width+SystemInformation.VerticalScrollBarWidth,full.Height/2);
             Shot(view,"check-light");
             Require(view.ClientSize==full && view.ActiveControl==view.CancelButton,"connection check lost its full layout or focus");
@@ -471,7 +471,11 @@ internal static class ManagerTests{
         var longRows=new[]{" East"," West"}.Select(suffix=>new Row(new Profile{Name=shared+suffix},new Snapshot(ProfileStatus.Running,"sample"))).ToList();
         using(var names=new Chooser(link,Night(),longRows))Shot(names,"long-names");
         using(var removal=new Removal(longRows[0].Profile,Night()))Shot(removal,"long-remove");
-        using(var edit=new Editor(profiles,store.Active.Last(),new Style(Appearance.Dark,1.5f,1.2f)))Shot(edit,"edit-large");
+        using(var edit=new Editor(profiles,store.Active.Last(),new Style(Appearance.Dark,1.5f,1.2f))){
+            Shot(edit,"edit-large");
+            var cancel=(Control)edit.CancelButton;
+            Require(edit.ClientSize.Height-cancel.Bottom==cancel.Left,"large editor lost its footer margin");
+        }
         using(var recovery=new RecoveryWindow(new[]{"Personal","Business","Studio"},Night())){
             recovery.Report(0,Step.Ready);recovery.Report(1,Step.Ready);recovery.Report(2,Step.Checking);
             Shot(recovery,"recovery");

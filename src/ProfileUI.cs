@@ -91,7 +91,7 @@ internal class ProfileWindow : Form {
         Controls.Add(action);
         CancelButton=action;
         ActiveControl=action;
-        ClientSize=new Size(contentWidth+2*pad,Math.Max(next+action.Height,BottomOfControls())+ui.Px(28));
+        SizeToContent(Math.Max(next+action.Height,BottomOfControls()));
         return action;
     }
     protected Choice ActionButton(string title,Choice beside,int order,EventHandler handler){
@@ -141,6 +141,13 @@ internal class ProfileWindow : Form {
         next+=ui.Px(14);
         Place(bar);
         next+=ui.Px(18);
+    }
+    // Windows can cap a top-level window before Fit reads back ClientSize.
+    // Keep the requested dimensions for the offscreen galleries.
+    internal Size LayoutSize {get;private set;}
+    protected void SizeToContent(int bottom){
+        LayoutSize=new Size(contentWidth+2*pad,bottom+pad);
+        ClientSize=LayoutSize;
     }
     protected void Fit(){
         var desired=ClientSize;

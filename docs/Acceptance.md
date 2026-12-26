@@ -11,7 +11,9 @@ On December 26, 2026, the Windows checks used fictional profiles and offscreen c
 | Setup guide | 534 × 649 | 500 × 685 |
 | High contrast reconnect picker | 666 × 637 | 632 × 674 |
 
-The [capture helper](../tests/GalleryCapture.cs) uses the full form and keeps scrolling inside the profile list. A regression check saves a scrolled guide and compares it with the unscrolled image. Another check starts the connection screen with its footer focused. The [manager tests](../tests/ManagerTests.cs) also check that the three sample profiles fit and that the list responds to a change in available height.
+The [capture helper](../tests/GalleryCapture.cs) uses the dimensions the form requested before Windows sized the window. It keeps scrolling inside the profile list. A regression check saves a scrolled guide and compares it with the unscrolled image. Another starts the connection screen with its footer focused and a reduced scroll area.
+
+The large-text editor also lost part of its footer when the test capped the reported height at 748 pixels. The corrected capture measured 761 × 843 and kept 42 pixels below the buttons. The [manager tests](../tests/ManagerTests.cs) check this margin, the three sample profiles and the list's response to a change in available height.
 
 To inspect the images without installing, verify the Windows ZIP and extract the demo ZIPs in `demos`. Open `Gallery.html` for 20 manager examples and `Screens.html` for 10 setup examples. The guest, network and accessibility results below apply to earlier builds.
 
