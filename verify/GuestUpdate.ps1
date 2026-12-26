@@ -26,10 +26,19 @@ function Wait-Check([int]$seconds,[scriptblock]$ready,[string]$reason){
     }while($time.Elapsed.TotalSeconds -lt $seconds)
     throw $reason
 }
+# The launcher and monitor write these files while the guest polls them.
+# Allow an in-progress write to finish without blocking either process.
+function Read-GuestState([string]$file){
+    if(!(Test-Path -LiteralPath $file)){return}
+    try{$stream=[IO.File]::Open($file,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)}
+    catch [IO.FileNotFoundException]{return}
+    try{
+        $reader=[IO.StreamReader]::new($stream)
+        try{$reader.ReadToEnd()}finally{$reader.Dispose()}
+    }finally{$stream.Dispose()}
+}
 function Get-LaunchStep([string]$folder){
-    $file="$folder\launch-status.txt"
-    if(!(Test-Path -LiteralPath $file)){return 'pending'}
-    $line=[IO.File]::ReadAllText($file)
+    $line=Read-GuestState "$folder\launch-status.txt"
     if($line -match '^\S+ (blocked|isolated-started|isolated-already-open|checking-package|starting-package|compatibility-verified)'){return $Matches[1]}
     'pending'
 }
@@ -48,9 +57,8 @@ function Test-Compatibility([string]$name){
 }
 function Get-Window([string]$name,[string]$version){
     $folder=$roots[$name]
-    if(!(Test-Path -LiteralPath "$folder\desktop.pid")){return}
-    $stamp=[IO.File]::ReadAllText("$folder\desktop.pid")
-    if($stamp -notmatch '^(\d+) (\d+)$'){return}
+    $stamp=Read-GuestState "$folder\desktop.pid"
+    if(!$stamp -or $stamp -notmatch '^(\d+) (\d+)$'){return}
     $p=Get-Process -Id ([int]$Matches[1]) -ErrorAction SilentlyContinue
     if(!$p -or $p.HasExited -or $p.ProcessName -ine 'ChatGPT' -or $p.MainWindowHandle -eq [IntPtr]::Zero -or
        $stamp -cne ($p.Id.ToString()+' '+$p.StartTime.ToUniversalTime().Ticks) -or !$p.Responding -or
@@ -99,10 +107,13 @@ function Confirm-WindowPair([string]$version){
 }
 
 function Read-Recovery {
-    if(Test-Path -LiteralPath "$shared\recovery.log"){[IO.File]::ReadAllText("$shared\recovery.log")}
+    Read-GuestState "$shared\recovery.log"
 }
 function Show-Deployment([datetime]$since){
     $records=@(Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-AppXDeploymentServer/Operational';Id=603,400;StartTime=$since} -ErrorAction SilentlyContinue)
+    $starts=@{}
+    $matched=$false
+    [array]::Reverse($records)
     foreach($event in $records){
         if($event.Properties.Count -lt 2){continue}
         $value=[string]$event.Properties[1].Value
@@ -112,8 +123,17 @@ function Show-Deployment([datetime]$since){
         if($value -match 'OpenAI\.Codex_' -or $value -match '(?:^|[\\/])Update\.msix$'){
             $kind=if($value -ceq 'OpenAI.Codex_2p2nqsd0c76g0'){'family'}elseif($value -cmatch '^OpenAI\.Codex_[0-9.]+_x64__2p2nqsd0c76g0$'){'package'}else{'path'}
             Write-Update ("Guest event "+$event.Id+" operation "+$event.Properties[0].Value+" target "+$kind)
+            if([string]$event.Properties[0].Value -eq '1' -and $event.ActivityId -and $event.ActivityId -ne [guid]::Empty){
+                if($event.Id -eq 603 -and $value -match '(?:^|[\\/])Update\.msix$'){$starts[$event.ActivityId]=$event.TimeCreated}
+                if($event.Id -eq 400 -and $kind -eq 'package' -and $starts.ContainsKey($event.ActivityId)){
+                    $elapsed=($event.TimeCreated-$starts[$event.ActivityId]).TotalSeconds
+                    Write-Update ("Guest MSIX deployment duration in seconds "+[math]::Ceiling($elapsed))
+                    $matched=$true
+                }
+            }
         }
     }
+    Write-Update ("Guest MSIX events shared a nonempty activity ID: "+$matched)
 }
 try{
     if(!(Test-Path -LiteralPath "$guest\fresh.ok") -or !(Test-Path -LiteralPath "$PSScriptRoot\update.sha256") -or
@@ -171,7 +191,7 @@ try{
     catch{$detected=$false}
     if($detected){
         Wait-Check 210 {(Read-Recovery) -match 'Restored|Recovery incomplete|Cancelled'} 'No recovery result.'
-        if((Read-Recovery) -notmatch 'Restored'){throw 'Automatic recovery did not complete.'}
+        if([string](Read-Recovery) -notmatch 'Restored'){throw 'Automatic recovery did not complete.'}
         Confirm-WindowPair $after
         foreach($name in 'Personal','Business'){
             if((Get-Window $name $after) -in $old){throw 'Expected a new process.'}

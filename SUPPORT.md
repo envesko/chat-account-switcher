@@ -5,7 +5,7 @@
 1. **Keep your profiles in place.** Save any work still open. If Windows says a file is in use, let the Microsoft Store finish the update. Avoid repeated launches, forced exits and changes to the profile folders.
 2. Open **Chat Account Switcher** from Start. Choose **Settings > Setup guide > Connection check** and select **Check again**. Note the ChatGPT Desktop version and package result. If the version is unavailable, check the Store under the same Windows login.
 3. If the package is missing or incompatible, finish installing or updating the official Store app and check again. If the result stays unknown or incompatible, stop here and report the version and result. Repairing the switcher will not replace ChatGPT.
-4. If update recovery is enabled, let it finish. Open only a missing profile, once, from the switcher. Check the account before posting or reconnecting. Then verify the other profiles. A profile you had closed before the update should stay closed.
+4. If update recovery is enabled, let it finish. If Windows doesn't provide matching update events, recovery may stay silent. Once the new version is ready, open each missing profile once from the switcher. Check the account before posting or reconnecting. A profile you had closed before the update should stay closed.
 5. If the wrong account appears, a sign-in is missing or a window opens twice, stop using that window. Cancel any browser handoff. Keep the original folders and installer, and use [private reporting](SECURITY.md). Never merge profile folders to recover a sign-in.
 
 ## When a reconnect stops working
@@ -24,7 +24,7 @@ Start a new request in the original window. Allow the browser return only for th
 | The browser skipped the picker | Check the Windows default for `codex` and the browser's permission to open the handler. Choose the profile that started the reconnect. |
 | A link to a thread did nothing | Thread Guard deliberately blocks direct browser links to individual threads. Open the thread in the client you use for it. |
 | A shortcut disappeared | Use the profile menu to repair its shortcuts or run **Repair** in setup. Restore missing profile folders before removing the manager. |
-| Setup says it is busy | Wait until you can close the affected windows normally. Recovery can remain active for up to two minutes after the last profile closes. |
+| Setup says it is busy | Close the affected windows normally when you're ready. The recovery monitor usually exits about two minutes after the last profile closes. A pending update can keep it running longer. |
 | Setup stopped while changing files | Keep the folder intact. Use **Recover** in the downloaded installer. Never delete the setup record or migration backup to force a reinstall. |
 
 ## Report a problem

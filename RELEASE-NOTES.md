@@ -6,6 +6,7 @@ Unsigned developer preview for Windows x64. Use a disposable Windows account for
 
 - The setup guide explains shared Windows access, retained sign-ins and optional browser handoffs before you create a profile.
 - **Connection check** shows what the detected ChatGPT package and link settings support. Use the [recovery guide](SUPPORT.md#after-a-chatgpt-update) if a Store update interrupts a launch.
+- Optional update recovery now recognizes signed MSIX updates when Windows links the start and completion events. It checks for a newer ChatGPT version before reopening profiles.
 
 - Find **Chat Account Switcher** in Start, Settings and the browser connection picker. New registrations appear as **Chat Account Switcher Thread Guard**.
 - Use Tab to reach the icon and color choices. Move between choices with the arrow keys. Refresh with F5 without losing your place in the profile list.

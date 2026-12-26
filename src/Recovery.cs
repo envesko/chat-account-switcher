@@ -21,6 +21,10 @@ internal static class RecoveryPlan {
     }
     internal static bool Package(string s)=>s!=null &&
         Regex.IsMatch(s,@"\AOpenAI\.Codex_\d+\.\d+\.\d+\.\d+_(x64|arm64)__2p2nqsd0c76g0\z");
+    internal static bool Upgrade(IList<Target> targets,string package){
+        if(targets.Count==0 || !Package(package) || !Version.TryParse(package.Split('_')[1],out var next))return false;
+        return targets.All(t=>Version.TryParse(t.Version.Split('_')[1],out var previous) && next>previous);
+    }
     internal static List<Target> Capture(IEnumerable<Profile> profiles,Func<string,string> verifiedVersion){
         var targets=new List<Target>();
         foreach(var p in profiles){
@@ -62,7 +66,7 @@ internal static class RecoveryPlan {
         Func<Target,string,bool,bool> perform,Action<int,Step> report,Func<string,string,bool> alreadyOpen=null){
         if(targets.Count==0 || cancelled())return false;
         string version=next();
-        if(cancelled() || !Package(version) || targets.Any(t=>t.Version==version) ||
+        if(cancelled() || !Upgrade(targets,version) ||
            !stable(version) || cancelled())return false;
         report(0,Step.Ready);
         for(int i=0;i<targets.Count;i++){
@@ -80,10 +84,59 @@ internal static class RecoveryPlan {
     }
 }
 
+// An MSIX start names a file, not a product. Keep no path and take no action
+// until the same deployment reports the exact new package for this account.
+internal sealed class Deployment {
+    internal const string Family="OpenAI.Codex_2p2nqsd0c76g0";
+    internal enum Kind { StoreStart, StoreFinish, FileStart, FileFinish, Stop }
+    internal readonly Kind Type;
+    internal readonly DateTime When;
+    internal readonly string Package;
+    readonly Guid activity;
+    static readonly TimeSpan Lifetime=TimeSpan.FromSeconds(150);
+    internal static readonly Deployment Stop=new Deployment(Kind.Stop,DateTime.MinValue);
+    Deployment(Kind type,DateTime when,Guid activity=default,string package=null){
+        Type=type;When=when;this.activity=activity;Package=package;
+    }
+    internal static Deployment Parse(int id,string op,string target,DateTime when,Guid? activity){
+        if(id==603 && op=="20" && target==Family)return new Deployment(Kind.StoreStart,when);
+        if(id==400 && op=="6" && RecoveryPlan.Package(target))return new Deployment(Kind.StoreFinish,when,package:target);
+        if(op!="1" || activity.GetValueOrDefault()==Guid.Empty)return null;
+        if(id==603 && target!=null && target.EndsWith(".msix",StringComparison.OrdinalIgnoreCase))
+            return new Deployment(Kind.FileStart,when,activity.Value);
+        if(id==400 && RecoveryPlan.Package(target))return new Deployment(Kind.FileFinish,when,activity.Value,target);
+        return null;
+    }
+    internal bool Matches(Deployment end){
+        if(end.When<When || end.When-When>Lifetime)return false;
+        return (Type==Kind.StoreStart && end.Type==Kind.StoreFinish) ||
+            (Type==Kind.FileStart && end.Type==Kind.FileFinish && activity==end.activity);
+    }
+
+    internal sealed class PendingFiles {
+        readonly Dictionary<Guid,(Deployment Start,List<RecoveryPlan.Target> Targets)> pending=
+            new Dictionary<Guid,(Deployment,List<RecoveryPlan.Target>)>();
+        internal bool Active(DateTime now){
+            foreach(var id in pending.Where(p=>now-p.Value.Start.When>Lifetime).Select(p=>p.Key).ToArray())
+                pending.Remove(id);
+            return pending.Count>0;
+        }
+        internal void Remember(Deployment start,List<RecoveryPlan.Target> targets){
+            if(start.Type!=Kind.FileStart || targets.Count==0 || pending.Count>=32 || pending.ContainsKey(start.activity))return;
+            pending.Add(start.activity,(start,targets));
+        }
+        internal List<RecoveryPlan.Target> Complete(Deployment end,Func<string> registered){
+            if(end.Type!=Kind.FileFinish || !pending.TryGetValue(end.activity,out var entry))return null;
+            pending.Remove(end.activity);
+            if(!entry.Start.Matches(end) || !RecoveryPlan.Upgrade(entry.Targets,end.Package) ||
+               registered()!=end.Package)return null;
+            return entry.Targets;
+        }
+    }
+}
 
 internal static class Recovery {
     const string Channel="Microsoft-Windows-AppXDeploymentServer/Operational";
-    const string Family="OpenAI.Codex_2p2nqsd0c76g0";
     static readonly string BaseDir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Envesko");
     static List<Profile> Active()=>new Catalog(BaseDir).Active;
     static Profile Current(string id)=>Active().SingleOrDefault(p=>p.Id==id);
@@ -94,21 +147,19 @@ internal static class Recovery {
         return profile.Root(BaseDir);
     }
     static readonly string Log=Path.Combine(BaseDir,"ChatGPT Launchers","recovery.log");
-    static readonly BlockingCollection<Tuple<DateTime,string>> Events=new BlockingCollection<Tuple<DateTime,string>>();
+    static readonly BlockingCollection<Deployment> Events=new BlockingCollection<Deployment>();
     static void Note(string s){try{File.AppendAllText(Log,DateTime.UtcNow.ToString("o")+" "+s+Environment.NewLine);}catch(IOException){}}
-    static string Decode(EventRecord r) {
+    static Deployment Decode(EventRecord r) {
         var p=r.Properties;
-        if(p.Count<2)return null;
+        if(p.Count<2 || !r.TimeCreated.HasValue)return null;
         string op=Convert.ToString(p[0].Value), target=Convert.ToString(p[1].Value);
-        if(r.Id==603 && op=="20" && target==Family)return "begin";
-        if(r.Id==400 && op=="6" && RecoveryPlan.Package(target))return target;
-        return null;
+        return Deployment.Parse(r.Id,op,target,r.TimeCreated.Value.ToUniversalTime(),op=="1"?r.ActivityId:null);
     }
     static void Receive(object sender,EventRecordWrittenEventArgs e){
-        if(e.EventException!=null){Note("event subscription failed");Events.Add(Tuple.Create(DateTime.UtcNow,"stop"));return;}
+        if(e.EventException!=null){Note("event subscription failed");Events.Add(Deployment.Stop);return;}
         using(var r=e.EventRecord){
-            string msg=Decode(r);
-            if(msg!=null)Events.Add(Tuple.Create(r.TimeCreated.Value.ToUniversalTime(),msg));
+            var msg=Decode(r);
+            if(msg!=null)Events.Add(msg);
         }
     }
     class Live {
@@ -133,7 +184,7 @@ internal static class Recovery {
             if(p.HasExited || p.ProcessName!="ChatGPT" || stamp!=id+" "+p.StartTime.ToUniversalTime().Ticks)return null;
             uint length=256;
             var family=new StringBuilder((int)length);
-            if(GetPackageFamilyName(p.Handle,ref length,family)!=0 || family.ToString()!=Family)return null;
+            if(GetPackageFamilyName(p.Handle,ref length,family)!=0 || family.ToString()!=Deployment.Family)return null;
             string exe=p.MainModule.FileName;
             string pkg=Directory.GetParent(Path.GetDirectoryName(exe)).Name;
             if(!RecoveryPlan.Package(pkg)|| !exe.EndsWith("\\"+pkg+@"\app\ChatGPT.exe",StringComparison.OrdinalIgnoreCase))return null;
@@ -248,7 +299,7 @@ internal static class Recovery {
             }
         },check?LaunchTiming.CheckSeconds:LaunchTiming.WindowSeconds);
     }
-    static void ShowRecovery(List<RecoveryPlan.Target> before,DateTime when){
+    static void ShowRecovery(List<RecoveryPlan.Target> before,Deployment update){
         cancel=false;
         using(dialog=new RecoveryWindow(before.Select(t=>t.Name).ToArray(),Style.Desktop())){
             dialog.StopRequested+=()=>cancel=true;
@@ -256,10 +307,12 @@ internal static class Recovery {
                 bool ok=false;
                 try{
                     ok=RecoveryPlan.Execute(before,()=>{
+                        if(update.Type==Deployment.Kind.FileFinish)return update.Package;
                         string pkg=null;
                         Wait(()=>{
-                            Tuple<DateTime,string> evt;
-                            if(Events.TryTake(out evt,400) && evt.Item1>=when && RecoveryPlan.Package(evt.Item2)){pkg=evt.Item2;return true;}
+                            if(!Events.TryTake(out var evt,400))return false;
+                            if(evt==Deployment.Stop)return true;
+                            if(update.Matches(evt)){pkg=evt.Package;return true;}
                             return false;
                         },150);
                         return pkg;
@@ -311,6 +364,7 @@ internal static class Recovery {
     }
     static void MonitorProfiles(){
         var tracked=new Dictionary<string,Live>(StringComparer.Ordinal);
+        var files=new Deployment.PendingFiles();
         DateTime idle=DateTime.UtcNow;
         using(var watcher=new EventLogWatcher(new EventLogQuery(Channel,PathType.LogName,Query))){
             watcher.EventRecordWritten+=Receive;watcher.Enabled=true;
@@ -319,20 +373,25 @@ internal static class Recovery {
                 while(true){
                     Refresh(tracked,Active());
                     if(tracked.Count>0)idle=DateTime.UtcNow;
-                    if(DateTime.UtcNow-idle>TimeSpan.FromMinutes(2))break;
-                    Tuple<DateTime,string> evt;
-                    if(!Events.TryTake(out evt,2000))continue;
-                    if(evt.Item2=="stop")break;
-                    if(evt.Item2!="begin")continue;
-                    var profiles=Active();
-                    Refresh(tracked,profiles);
-                    var before=RecoveryPlan.Capture(profiles,id=>{
-                        Live live;
-                        return tracked.TryGetValue(id,out live) && live.At(evt.Item1)?live.PackageName:null;
-                    });
-                    if(before.Count==0)continue;
+                    if(!files.Active(DateTime.UtcNow) && DateTime.UtcNow-idle>TimeSpan.FromMinutes(2))break;
+                    if(!Events.TryTake(out var evt,2000))continue;
+                    if(evt==Deployment.Stop)break;
+                    List<RecoveryPlan.Target> before;
+                    if(evt.Type==Deployment.Kind.FileFinish){
+                        before=files.Complete(evt,Registered);
+                        if(before==null)continue;
+                    }else{
+                        if(evt.Type==Deployment.Kind.StoreFinish)continue;
+                        var profiles=Active();
+                        Refresh(tracked,profiles);
+                        before=RecoveryPlan.Capture(profiles,id=>
+                            tracked.TryGetValue(id,out var live) && live.At(evt.When)?live.PackageName:null);
+                        if(before.Count==0)continue;
+                        if(evt.Type==Deployment.Kind.FileStart){files.Remember(evt,before);continue;}
+                    }
+                    files=new Deployment.PendingFiles();
                     Note("Registration started for "+before.Count+" active profiles");
-                    ShowRecovery(before,evt.Item1);
+                    ShowRecovery(before,evt);
                     foreach(var id in tracked.Keys.ToArray())Forget(tracked,id);
                     idle=DateTime.UtcNow;
                 }
@@ -346,13 +405,15 @@ internal static class Recovery {
             watcher.EventRecordWritten+=Receive; watcher.Enabled=true;
         }
         using(var reader=new EventLogReader(new EventLogQuery(Channel,PathType.LogName,Query){ReverseDirection=true})){
-            bool complete=false,start=false;
+            var completions=new List<Deployment>();
+            bool start=false;
             for(int n=0;n<500;n++){
                 using(var e=reader.ReadEvent()){
                     if(e==null)break;
-                    string value=Decode(e);
-                    if(value==current)complete=true;
-                    if(complete && value=="begin"){start=true;break;}
+                    var value=Decode(e);
+                    if(value==null)continue;
+                    if(value.Package==current)completions.Add(value);
+                    else if(completions.Any(value.Matches)){start=true;break;}
                 }
             }
             Console.WriteLine("Registration and completion events matched: "+start);

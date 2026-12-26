@@ -38,7 +38,7 @@ Run the same installer again or use Modify in Windows Installed apps. Choose **R
 
 Setup checks its installation record and the recorded launcher and icon for each listed profile. It restores missing managed files and shortcuts. It stops on conflicting programs or shortcuts. It leaves the profile list, profile names, icons selected by the user, startup choices and account folders in place. Archived profiles stay archived.
 
-Setup never stops a running process. Wait for open manager windows, callback prompts or background recovery to finish if setup reports they are busy. With automatic recovery enabled, the watcher can stay active as long as profiles are running and for up to two minutes afterward. Defer maintenance if those sessions are still needed.
+Setup never stops a running process. If setup says it is busy, wait for open manager windows, callback prompts or background recovery to finish. The recovery monitor usually exits about two minutes after the last profile closes. A pending update can keep it running longer. Defer maintenance if those sessions are still needed.
 
 ### Missing profile folders
 

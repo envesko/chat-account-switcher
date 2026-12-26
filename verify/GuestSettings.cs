@@ -93,7 +93,8 @@ internal static class GuestSettings {
     static Process StartRemoval(string exe,AutomationElement page){
         int pid=page.Current.ProcessId;
         var search=Wait("locate the Installed apps search box",()=>Find(page,pid,ControlType.Edit)
-            .SingleOrDefault(e=>e.Current.Name=="Search apps" || e.Current.Name=="Search installed apps"));
+            .SingleOrDefault(e=>e.Current.Name=="Search apps" || e.Current.Name=="Search installed apps" ||
+                (e.Current.Name=="Search" && e.Current.AutomationId=="SystemSettings_StorageSense_AppSizesListFilter_DisplayStringValue")));
         var query=(ValuePattern)search.GetCurrentPattern(ValuePattern.Pattern);
         query.SetValue(App);
         var row=Wait("find the exact Chat Account Switcher list item",()=>Target(page,pid));
@@ -148,7 +149,9 @@ internal static class GuestSettings {
                         text.Any(t=>t.Contains("settings and sign-in data stay on this PC.")),"Missing retention warning.");
                     if(!Find(window,child.Id,ControlType.Button,"Cancel").Any(c=>c.Current.HasKeyboardFocus))continue;
                 }
-                return Find(window,child.Id,ControlType.Button,action).SingleOrDefault();
+                return Find(window,child.Id,ControlType.Button,action)
+                    .Where(b=>action!="Close" || b.Current.ClassName.StartsWith("WindowsForms10.BUTTON.",StringComparison.Ordinal))
+                    .SingleOrDefault();
             }
             return null;
         },50);

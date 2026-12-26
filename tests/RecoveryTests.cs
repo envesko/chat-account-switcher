@@ -11,6 +11,53 @@ internal static class RecoveryTests {
     static void Require(bool ok,string failure){
         if(!ok)throw new InvalidOperationException("Recovery: "+failure);
     }
+    static void PackageEvents(){
+        var when=new DateTime(2026,1,1,0,0,0,DateTimeKind.Utc);
+        var activity=Guid.NewGuid();
+        var other=Guid.NewGuid();
+        const string file=@"C:\Example\Update.msix";
+        const string prior="OpenAI.Codex_26.1215.2850.0_x64__2p2nqsd0c76g0";
+        const string newer="OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0";
+        var start=Deployment.Parse(603,"1",file,when,activity);
+        Deployment Finish(Guid id,int seconds=45,string package=newer)=>
+            Deployment.Parse(400,"1",package,when.AddSeconds(seconds),id);
+        var end=Finish(activity);
+        var store=Deployment.Parse(603,"20",Deployment.Family,when,null);
+        var registered=Deployment.Parse(400,"6",newer,when.AddSeconds(4),null);
+        Require(store.Matches(registered) && start.Matches(end) && !store.Matches(end) && !start.Matches(registered),
+            "Store and file deployment events must stay separate.");
+        Require(start.Package==null && Deployment.Parse(603,"1",file,when,null)==null &&
+            Deployment.Parse(603,"1",file,when,Guid.Empty)==null && Finish(Guid.Empty)==null &&
+            Deployment.Parse(603,"1","Update.msix.tmp",when,activity)==null &&
+            Deployment.Parse(603,"20","OtherApp",when,null)==null && Finish(activity,45,newer+".other")==null,
+            "A path alone, missing activity or unrelated package cannot identify an update.");
+
+        var targets=RecoveryPlan.Capture(new[]{
+            new Profile{Id="Personal"},new Profile{Id="Business"},new Profile{Id=Third}
+        },id=>id==Third?null:prior);
+        string Unexpected()=>throw new InvalidOperationException("Unrelated events queried registration.");
+        var files=new Deployment.PendingFiles();
+        files.Remember(start,targets);
+        files.Remember(start,targets.Take(1).ToList());
+        files.Remember(Deployment.Parse(603,"1",file,when,other),targets.Skip(1).ToList());
+        Require(files.Complete(registered,Unexpected)==null && files.Complete(Finish(Guid.NewGuid()),Unexpected)==null &&
+            files.Active(when.AddSeconds(40)),"Interleaved events must leave the original snapshot intact.");
+        var saved=files.Complete(end,()=>newer);
+        var opened=new List<string>();
+        Require(saved!=null && RecoveryPlan.Execute(saved,()=>end.Package,v=>v==newer,id=>true,()=>false,
+            (target,v,check)=>{if(!check)opened.Add(target.Id);return true;},(row,state)=>{}) &&
+            opened.SequenceEqual(new[]{"Personal","Business"}) && files.Complete(end,Unexpected)==null,
+            "Only the two previously running profiles may reopen, once, after the old processes are gone.");
+        Require(!files.Active(when.AddSeconds(151)) && files.Complete(Finish(other),Unexpected)==null,
+            "An expired deployment must release its snapshot.");
+        foreach(var invalid in new[]{Finish(activity,-1),Finish(activity,151),Finish(activity,45,prior),Finish(activity,45,Before)}){
+            files.Remember(start,targets);
+            Require(files.Complete(invalid,Unexpected)==null,"Reordered, stale, same or older packages must stay silent.");
+        }
+        files.Remember(start,targets);
+        Require(files.Complete(end,()=>prior)==null && files.Complete(end,Unexpected)==null,
+            "An update registered for a different account cannot trigger recovery or be replayed.");
+    }
     static void ManualReopen(){
         var targets=RecoveryPlan.Capture(new[]{
             new Profile{Id="Personal",Name="Personal"},
@@ -61,6 +108,7 @@ internal static class RecoveryTests {
         Require(!unknown.AllReady(ready),"A parent cycle must not be accepted.");
     }
     internal static void Run(){
+        PackageEvents();
         ManualReopen();
         var profiles=new List<Profile>{
             new Profile{Id="Business",Name="Work"},

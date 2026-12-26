@@ -25,11 +25,11 @@ Sources [Link rules](../src/Links.cs#L35-L85), [profile selection](../src/Dispat
 
 ## Updates and diagnostics
 
-The Microsoft Store delivers ChatGPT updates. Optional recovery observes local Windows package events, records operational state and can reopen profiles that were running. Save your work before an update. Recovery during a real Store delivery still needs verification.
+Optional recovery watches Windows package events and can reopen profiles that were running when an update began. For an MSIX installation, Windows first reports a file. The switcher keeps a temporary list of running profiles in memory and waits for a matching completion event and a newer ChatGPT package registered for your Windows account. It saves neither the file path nor the event identifier. Recovery during a real Microsoft Store delivery still needs verification.
 
 **View report** shows six fields. They cover the manager version, Windows version, Desktop package status, Thread Guard, update recovery and the active profile count. **Save report** writes a new text file where you choose. A sync service may upload it if you pick a synced folder. Review the report before sharing.
 
-Sources [Recovery.cs](../src/Recovery.cs#L312-L339), [report fields](../src/Health.cs#L113-L130) and [save dialog](../src/Guide.cs#L195-L230).
+Sources [Recovery.cs](../src/Recovery.cs#L365-L400), [report fields](../src/Health.cs#L113-L130) and [save dialog](../src/Guide.cs#L195-L230).
 
 ## Project website and downloads
 
