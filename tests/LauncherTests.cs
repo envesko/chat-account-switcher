@@ -10,32 +10,35 @@ internal static class LauncherTests {
         // below are fixtures, with no dependency on running desktop apps.
         using(var self=System.Diagnostics.Process.GetCurrentProcess())
         using(var user=WindowsIdentity.GetCurrent())
-        using(var query=new ManagementObjectSearcher("SELECT Handle,SessionId FROM Win32_Process WHERE ProcessId="+self.Id))
+        using(var query=new ManagementObjectSearcher("SELECT Handle FROM Win32_Process WHERE ProcessId="+self.Id))
         using(var rows=query.Get()){
             if(rows.Count!=1)throw new Exception("Test process not found.");
             foreach(ManagementObject row in rows)using(row){
-                if(AccountProcesses.Owner(row)!=user.User.Value || (row["SessionId"] as uint?)!=self.SessionId)
+                if(AccountProcesses.Owner(row)!=user.User.Value)
                     throw new Exception("Windows did not confirm the test process owner.");
+                if(!string.Equals(AccountProcesses.ImagePath(self.Id),self.MainModule.FileName,StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("The limited Windows path lookup did not identify the test process.");
             }
         }
-        var account=new AccountProcesses("current",2);
+        var account=new AccountProcesses("current");
         var scan=new RecoveryPlan.DesktopProcesses();
         var ready=new System.Collections.Generic.Dictionary<int,string>{{1,"desktop.exe"}};
-        void Add(int pid,string owner,uint? session,string image,string command){
-            if(account.Includes(owner,session))scan.Add(pid,1,image,command);
+        void Add(int pid,string owner,string image,string command){
+            if(account.Includes(owner))scan.Add(pid,1,image,command);
         }
-        Add(1,"current",2,"desktop.exe","app");
-        Add(2,"other",2,"desktop.exe","unmanaged");
-        Add(3,"other",3,null,null);
-        Add(4,null,3,null,null);
+        Add(1,"current","desktop.exe","app");
+        Add(2,"other","desktop.exe","unmanaged");
+        Add(3,"other",null,null);
         if(!scan.AllReady(ready))throw new Exception("Another Windows account prevented recovery.");
-        Add(5,"current",3,"desktop.exe","unmanaged");
-        if(scan.AllReady(ready) || !account.Includes(null,2) || !account.Includes(null,null))
-            throw new Exception("Unverified local process was ignored.");
+        Add(4,null,null,null);
+        if(scan.AllReady(ready))throw new Exception("A missing owner hid an unverifiable process.");
+        scan=new RecoveryPlan.DesktopProcesses();
+        Add(5,"current","desktop.exe","unmanaged");
+        if(scan.AllReady(ready))throw new Exception("Unmanaged local process was ignored.");
         const string root=@"C:\Sample";
-        if(!account.BlocksSetup(root,@"C:\Sample\Recovery.exe","other",3) ||
-           account.BlocksSetup(root,@"C:\Sample2\Recovery.exe","current",2) ||
-           account.BlocksSetup(root,null,"other",3) || !account.BlocksSetup(root,null,null,2))
+        if(!account.BlocksSetup(root,@"C:\Sample\Recovery.exe","other") ||
+           account.BlocksSetup(root,@"C:\Sample2\Recovery.exe",null) ||
+           account.BlocksSetup(root,null,"other") || !account.BlocksSetup(root,null,null))
             throw new Exception("Migration did not respect the installation boundary.");
         Console.WriteLine("Test process owner, simulated account switching and migration scope passed.");
     }

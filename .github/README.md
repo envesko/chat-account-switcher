@@ -23,7 +23,7 @@ Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same rele
 
 The switcher starts the installed app with separate local folders. It has no analytics or automatic report upload. ChatGPT Desktop, your browser, connected services and the Microsoft Store still use the network.
 
-In five isolated tests of the preview, Windows reported no TCP or UDP endpoints in **40 paired readings** of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
+In five isolated tests of the preview, Windows reported no TCP or UDP endpoints in **43 paired readings** of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
 
 When you choose Thread Guard as the Windows handler for Codex links, a reconnect can include a private authorization code. The picker checks the running window again before passing the link to Desktop. Thread Guard records the latest time, category and outcome without the full link or code. It blocks direct links to individual Codex threads.
 

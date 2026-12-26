@@ -4,15 +4,15 @@ The switcher has no analytics endpoint, automatic report upload or built-in serv
 
 ## What we measured
 
-On December 26, 2026, we took 40 paired readings during five isolated runs of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at those sample times. The local installer for this run had SHA-256 `a5eaee4f9fa399e82695ec346a9370a0ba8fe5b44ae879f5693609edf732e2e1`.
+On December 26, 2026, we took 43 paired readings during five isolated runs of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at those sample times. The local installer for this run had SHA-256 `1b83e7306dd75d93282b300e549d59096d80365615740ece6c479dc46dcccf5f`.
 
 | Scenario | Elapsed | Complete TCP/UDP pairs | Longest gap |
 | --- | ---: | ---: | ---: |
-| Native dialogs, including the reconnect picker and recovery | 22.48 s | 10 | 2.46 s |
-| Extracted manager demo | 11.22 s | 5 | 2.04 s |
-| Setup demo through repair and uninstall | 28.73 s | 14 | 2.07 s |
-| Cancel migration | 5.78 s | 2 | 1.99 s |
-| Migrate and restore sample files | 20.47 s | 9 | 2.34 s |
+| Native dialogs, including the reconnect picker and recovery | 28.06 s | 13 | 2.44 s |
+| Extracted manager demo | 11.03 s | 5 | 2.00 s |
+| Setup demo through repair and uninstall | 30.38 s | 13 | 2.53 s |
+| Cancel migration | 5.93 s | 2 | 2.07 s |
+| Migrate and restore sample files | 21.30 s | 10 | 2.07 s |
 
 The [observer](../verify/SocketSample.cs) first detected its own TCP listener and UDP socket on loopback in each run. It then queried Windows for endpoints owned by the process hosting the tested code. It recorded counts and timing, without addresses or packet contents. The two queries in a pair run in sequence. Brief connections between readings can go unseen.
 

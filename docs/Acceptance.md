@@ -23,9 +23,11 @@ The disposable guest ran Windows build 26100. The switcher ran with a limited to
 
 ### Separate offline checks
 
+On December 26, 2026, we checked the Windows build with the revised account and setup checks. Its installer SHA-256 was `1b83e7306dd75d93282b300e549d59096d80365615740ece6c479dc46dcccf5f`. Compare the installer hash in the release notes before applying these results to a download.
+
 - Three archived builds passed local migration and restoration checks with sample data. Their binaries and private fixtures are excluded from the public source. Test a live legacy default handler separately.
 - On Windows build 26300, 935 native window checks passed, including 35 [Windows accessibility and keyboard checks](Accessibility.md). Narrator, real Windows contrast themes and mixed-scale displays still need hands-on checks.
-- Windows confirmed the owner of the test process. Simulated rows covered two Windows accounts, inaccessible processes and a second session for the same account. A real fast user switch remains untested.
+- Windows confirmed the test process owner and executable path. Simulated rows covered two Windows accounts and inaccessible processes. The switcher keeps unknown owners in scope regardless of session. If Windows cannot verify either the owner or the path of a possible helper, setup can report it as busy. A real fast user switch remains untested.
 - A sample launch overlapping archive or removal kept the profile listed. Recovery refused to remove a simulated default handler. A real Windows shortcut with a changed icon failed the removal check and remained eligible for repair.
 - The [endpoint measurements](Traffic.md#what-we-measured) cover offline demos and native dialogs. They exclude ChatGPT, browsers and live reconnects.
 
