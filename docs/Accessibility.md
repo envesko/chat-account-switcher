@@ -22,7 +22,7 @@ The [manager tests](../tests/ManagerTests.cs) also exercise light, dark and syst
 
 ## Keyboard and Windows accessibility results
 
-On December 26, 2026, the [private desktop test](../verify/DesktopAccess.cs) ran 35 checks against the native preview.5 windows on Windows build 26300. All 35 passed. The test used fictional profiles, the app's system-color mode, a 125% layout scale and 120% text. It read names, descriptions and disabled states through Microsoft Active Accessibility. It sent keys directly to the test controls.
+On December 26, 2026, the [private desktop test](../verify/DesktopAccess.cs) ran 35 checks against the native preview.5 windows on Windows build 26300. All 35 passed. This [earlier build](Acceptance.md#earlier-offline-checks) preceded the fix for incomplete process records. The test used fictional profiles, the app's system-color mode, a 125% layout scale and 120% text. It read names, descriptions and disabled states through Microsoft Active Accessibility. It sent keys directly to the test controls.
 
 - The guide identified both existing profiles as unavailable and focused **Use another name**.
 - Tab reached the name, icon, accent color, Next and Cancel. The Right Arrow key selected the next icon. The name field exposed a duplicate-name error and cleared it on edit.

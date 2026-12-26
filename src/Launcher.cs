@@ -241,7 +241,9 @@ internal static class IsolatedCodex
             started=existing==null;
             if(!started)return existing;
             string pending=state+".pending";
-            if(Integration.Exists(pending))Publish(pending,state);
+            // The scan under the writer ruled out a live instance. An old
+            // staging file may be incomplete, so never promote it to desktop.pid.
+            if(Integration.Exists(pending))File.Delete(pending);
             Process process=null;
             bool created=false;
             try{

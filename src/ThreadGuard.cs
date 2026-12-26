@@ -11,10 +11,12 @@ internal sealed class DesktopProfile : IProfile {
     const string Family="OpenAI.Codex_2p2nqsd0c76g0";
     readonly string root,launcher,marker,ui,home;
     readonly string baseDir,id;
+    readonly Func<bool> anyLauncherOrDesktop;
     DateTime requested;
-    internal DesktopProfile(Profile profile,string baseDir){
+    internal DesktopProfile(Profile profile,string baseDir,Func<bool> anyLauncherOrDesktop=null){
         this.baseDir=baseDir;
         this.id=profile.Id;
+        this.anyLauncherOrDesktop=anyLauncherOrDesktop ?? AccountProcesses.AnyLauncherOrDesktop;
         root=profile.Root(baseDir);
         launcher=Path.Combine(root,"ChatDual.exe");
         marker=profile.Marker;
@@ -50,13 +52,19 @@ internal sealed class DesktopProfile : IProfile {
         try {
             if(!ValidRoot())return unavailable;
             string pidFile=Catalog.DesktopState(root);
-            if(!File.Exists(pidFile))return closed;
+            // An interrupted launch can leave only part of the stamp. Do not
+            // guess its owner or allow removal while the child could be alive.
+            Snapshot Unverified(Snapshot normal){
+                if(!pidFile.EndsWith(".pending",StringComparison.Ordinal))return normal;
+                return anyLauncherOrDesktop()?unavailable:closed;
+            }
+            if(!File.Exists(pidFile))return Unverified(closed);
             if(!Regular(pidFile))return unavailable;
             string saved=File.ReadAllText(pidFile).Trim();
-            if(!int.TryParse(saved.Split(' ')[0],out int id)||id<=0)return unavailable;
-            try { proc=Process.GetProcessById(id); }catch(ArgumentException){return closed;}
+            if(!int.TryParse(saved.Split(' ')[0],out int id)||id<=0)return Unverified(unavailable);
+            try { proc=Process.GetProcessById(id); }catch(ArgumentException){return Unverified(closed);}
             if(proc.HasExited || proc.ProcessName!="ChatGPT" ||
-               saved!=id+" "+proc.StartTime.ToUniversalTime().Ticks)return closed;
+               saved!=id+" "+proc.StartTime.ToUniversalTime().Ticks)return Unverified(closed);
             uint length=256;
             var family=new StringBuilder((int)length);
             string exe=proc.MainModule.FileName;
