@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a privacy or security problem privately
+    url: https://github.com/envesko/chat-account-switcher/blob/main/SECURITY.md
+    about: Use this route for account mix-ups, misdirected reconnects or exposed data.

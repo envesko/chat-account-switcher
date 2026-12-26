@@ -2,9 +2,11 @@
 [CmdletBinding(DefaultParameterSetName='Build')]
 param(
     [Parameter(ParameterSetName='Build')][switch]$PrivateDesktop,
+    [Parameter(ParameterSetName='Build')][switch]$MeasureTraffic,
     [Parameter(ParameterSetName='Check', Mandatory=$true)][string]$Verify
 )
 $ErrorActionPreference='Stop'
+if($MeasureTraffic -and !$PrivateDesktop){throw 'Traffic measurement requires -PrivateDesktop.'}
 
 function Confirm-ReleaseProgram([string]$File, [string]$Product, [string]$Version) {
     $metadata=(Get-Item -LiteralPath $File).VersionInfo
@@ -46,7 +48,8 @@ $inputs=@(
     'README.md','QUICKSTART.md','PRIVACY.md','SUPPORT.md','SECURITY.md','RELEASE-NOTES.md','LICENSE',
     'verify\PackageCheck.py','verify\ReleaseCheck.py','verify\SetupTests.cs','verify\MigrationTests.cs',
     'verify\FreshResult.ps1','verify\FreshResultTests.ps1','verify\SetupShortcut.ps1',
-    'verify\SetupFlow.cs','verify\SetupFlow.ps1','verify\WindowCheck.cs','verify\WindowCheck.ps1','verify\PreviewFlow.cs'
+    'verify\SetupFlow.cs','verify\SetupFlow.ps1','verify\WindowCheck.cs','verify\WindowCheck.ps1','verify\PreviewFlow.cs',
+    'verify\DesktopAccess.cs','verify\SocketSample.cs'
 )
 foreach($dir in 'assets','src','setup','tests'){
     foreach($file in Get-ChildItem -LiteralPath "$PSScriptRoot\$dir" -File){
@@ -81,9 +84,9 @@ try {
     python.exe .\verify\ReleaseCheck.py
     if($LASTEXITCODE){throw 'Release packaging checks failed.'}
     if($PrivateDesktop){
-        & .\verify\WindowCheck.ps1 -Preview
-        & .\verify\WindowCheck.ps1
-        & .\verify\SetupFlow.ps1
+        & .\verify\WindowCheck.ps1 -Preview -MeasureTraffic:$MeasureTraffic
+        & .\verify\WindowCheck.ps1 -MeasureTraffic:$MeasureTraffic
+        & .\verify\SetupFlow.ps1 -MeasureTraffic:$MeasureTraffic
     }else{
         'Skipped private desktop UI checks. Add -PrivateDesktop to include them.'
     }

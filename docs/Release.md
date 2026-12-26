@@ -17,7 +17,7 @@ On Windows the workflow checks the tag, source privacy, delivery logic and appli
 
 Before pressing **Publish release**:
 
-1. Confirm the draft job succeeded for the intended tag and commit. Compare the draft with the build record in that run, including the preview setting, commit, run number and all four hashes.
+1. Confirm the draft job succeeded for the intended tag and commit. Compare the draft with the build record in that run, including the preview setting, commit, run number and all four hashes. Check the four download links point to the exact tag, the guides point to that commit and the private reporting instructions lead to a monitored channel. The public download links become available after publication.
 2. Download the four draft assets. Check the hashes of the installer, full ZIP and both checksum files against the original record. Extract the ZIP and check its installer again. Test those exact files using the [Windows acceptance matrix](Acceptance.md). Keep the results with the installer hash.
 3. Resolve any release blockers and obtain distribution approval. Publish the existing draft while the build record is still available. Publishing exposes the files immediately. A failing verification job cannot undo publication.
 

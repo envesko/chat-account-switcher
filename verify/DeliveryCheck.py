@@ -90,6 +90,11 @@ def exercise(root, source):
             (folder / name).write_bytes(data)
         hashes = {name: sha256(data).hexdigest() for name, data in files.items()}
         body = release.notes(tag, commit, run, hashes)
+        repo = "https://github.com/example/project"
+        for name in files:
+            assert body.count(f"]({repo}/releases/download/{tag}/{name})") == 1, "Missing versioned download"
+        assert f"]({repo}/blob/{commit}/SECURITY.md)" in body, "Missing private reporting instructions"
+        assert f"]({repo}/blob/{commit}/docs/Traffic.md)" in body, "Missing traffic disclosure"
         api.artifacts.append(dict(name=release.record_name(body), expired=False))
         try:
             release.prepare(tag, commit, run, "")
@@ -116,6 +121,10 @@ def exercise(root, source):
         with patch.dict(api.record, {"immutable": True}):
             rejected("cannot accept", inspect)
         with patch.dict(api.record, {"body": api.record["body"] + "changed"}):
+            rejected("notes", inspect)
+        with patch.dict(api.record, {"body": body.replace("/SECURITY.md)", "/issues)")}):
+            rejected("notes", inspect)
+        with patch.dict(api.record, {"body": body.replace(f"/download/{tag}/", "/latest/download/")}):
             rejected("notes", inspect)
         with patch.dict(api.record, {"assets": api.record["assets"] + [{"name": "extra"}]}):
             rejected("Unexpected", inspect)

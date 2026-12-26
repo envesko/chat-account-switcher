@@ -16,6 +16,14 @@ Both modes compile the native programs, installer and offline demos. They run th
 
 The `-PrivateDesktop` switch also exercises the extracted manager demo, native dialogs and setup demo on a separate Windows desktop. A session that permits private desktops is required for these checks. Omit the switch for a build without those three UI exercises. Neither mode installs Chat Account Switcher, opens ChatGPT, starts Windows Sandbox, uploads anything or tests a real sign-in. Keep those test results separate.
 
+To repeat the [endpoint measurements](Traffic.md#what-we-measured), run the following in Windows PowerShell.
+
+~~~powershell
+.\release.ps1 -PrivateDesktop -MeasureTraffic
+~~~
+
+This optional check needs access to the Windows TCP and UDP providers in the StandardCimv2 namespace. It tests the observer with temporary loopback sockets, then queries only the private desktop test process for each scenario. During sampling, the demos pause longer between actions. Look for five socket summaries with nonzero sample counts. Investigate any observed endpoints. The script stops if the controls fail or a scenario has no complete readings.
+
 ## Identify the deliverables
 
 The command prints an installer SHA-256 and a verified folder under `dist`. Folder names include the version, Windows x64 target and the first 12 hexadecimal digits of the SHA-256 of `SHA256SUMS`. A second run with identical output checks and reuses that folder. Different output gets its own folder. Existing releases stay intact.

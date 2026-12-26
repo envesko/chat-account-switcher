@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This report is public. If the wrong account opened, a reconnect went to another profile, or private data appeared, use the private reporting instructions in SECURITY.md instead.
+        This report is public. If the wrong account opened, a reconnect went to another profile, or private data appeared, follow the [private reporting instructions](https://github.com/envesko/chat-account-switcher/blob/main/SECURITY.md).
 
         Use fictional names. Leave out account details, callback links, sign-in codes, file paths, logs and screenshots of signed-in windows.
   - type: input

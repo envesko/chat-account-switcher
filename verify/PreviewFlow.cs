@@ -24,7 +24,12 @@ internal static partial class WindowCheck {
         byte[] saved=null;
         int step=0;
         Exception failure=null;
-        using(var timer=new Timer{Interval=160}){
+#if SOCKET_SAMPLE
+        const int interval=400;
+#else
+        const int interval=160;
+#endif
+        using(var timer=new Timer{Interval=interval}){
             timer.Tick+=(sender,e)=>{
                 timer.Stop();
                 var f=Application.OpenForms.Cast<Form>().LastOrDefault(w=>w.Visible && w.Enabled);

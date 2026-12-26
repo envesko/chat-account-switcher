@@ -4,7 +4,7 @@ Report a suspected privacy or security problem privately. Examples include a pro
 
 ## Contact a maintainer
 
-1. If the repository offers **Security > Report a vulnerability**, use that form.
+1. Use [Report a vulnerability](https://github.com/envesko/chat-account-switcher/security/advisories/new) under **Security**. Sign in to GitHub if prompted. If the form is unavailable, keep the details private and use the next option.
 2. If you received a preview directly from a maintainer, you can reply through the same private channel.
 3. If neither option is available, ask for a private contact without describing the incident. Wait for a private channel before sharing any details.
 

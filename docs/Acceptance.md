@@ -1,6 +1,29 @@
-# Chat Account Switcher acceptance matrix
+# Windows acceptance results
 
-The local build and the Windows acceptance run answer different questions. Keep the SHA-256 of the exact installer with each result. Record the Windows build, account type, ChatGPT Store version and browser version when relevant. Use sample names and avoid screenshots of signed-in accounts, callbacks and consent pages.
+## 0.3.0-preview.5
+
+On December 26, 2026, we tested the unsigned x64 installer built from `a40ccd4f386be1d1af08988df5e4d57daeb21715`. Compare this SHA-256 with the installer you download before applying any of the guest results to it. A matching version number alone is insufficient.
+
+~~~text
+b1fa5357495fd90eee44bcc8761e8b958486bc02a8bddd1ef5e36c60fb3afb1e
+~~~
+
+The disposable guest ran Windows build 26100. The switcher ran with a limited token on an administrator account. Only Windows package deployment used elevated rights. The test used fictional profiles, signed-out ChatGPT windows and synthetic links. Windows installed Store-signed ChatGPT packages directly with `Add-AppxPackage`, from 26.1215.2850.0 to 26.1218.6710.0.
+
+| Area | Observed in the guest | Still to verify |
+| --- | --- | --- |
+| Installation | All three options started off. Cancel left no app folder, shortcuts or registrations. Installation created the selected shortcuts and advertised Thread Guard without changing the browser choice. | Repeat on a dedicated standard account and with a redirected desktop. |
+| First use | Dismissing the guide created no profiles and opened no app. The manager saved Personal, Business and Studio in separate folders. | Conflicts with existing user shortcuts. |
+| Parallel windows | Personal and Business each opened a responsive window with a distinct data path, taskbar ID and icon. Studio and the default instance stayed closed. | Independent sign-ins, restart and deliberate use alongside a stock window. |
+| Browser returns | Seven cases with profiles closed and five with windows open passed. Direct and nested thread links were blocked. Cancellation selected nothing. Each synthetic return went only to the chosen running profile. | Live browser defaults, provider consent and completed reconnection for both accounts. |
+| Recovery | The update monitor reopened only Personal and Business after deployment. A log reader stopped during the first run. An independent check confirmed the windows, then a corrected driver completed an unattended repeat. Reapplying the older package opened no profiles. | Delivery through Microsoft Store, user cancellation and manually reopening a profile mid-update. |
+| Repair and removal | Repair restored a missing Start shortcut and launcher. Uninstall through Windows Settings removed the owned programs, shortcuts, registrations and temporary executable. The catalog, three markers and six sample files kept their hashes. Reinstall retained the profile IDs. | A changed default handler and interrupted setup in a dedicated standard account. |
+
+### Separate offline checks
+
+- Three archived builds passed local migration and restoration checks with sample data. Their binaries and private fixtures are excluded from the public source. Test a live legacy default handler separately.
+- On Windows build 26300, 935 native window checks passed, including 35 [Windows accessibility and keyboard checks](Accessibility.md). Narrator, real Windows contrast themes and mixed-scale displays still need hands-on checks.
+- The [endpoint measurements](Traffic.md#what-we-measured) cover offline demos and native dialogs. They exclude ChatGPT, browsers and live reconnects.
 
 See the [release plan](Roadmap.md) and [Windows guest instructions](GuestTesting.md). Keep the [accessibility evidence](Accessibility.md) with the results.
 
@@ -10,20 +33,9 @@ Run the [build procedure](Building.md) from the feature checkout. Keep the outpu
 
 The extracted manager demo tests import, a skipped profile, an independent startup setting, simulated reconnection, guide cancellation and the sample connection check. The setup demo uses inert files. A private desktop can exercise Windows paint and focus without using the owner's profile windows. These checks do not exercise the Windows Store, a real provider or a user-selected link association.
 
-## Check Windows on a disposable standard account
+## Repeat the checks
 
-| Scenario | Expected outcome | Current acceptance |
-| --- | --- | --- |
-| Clean installation | Correct prerequisite, Start entry, Installed apps record, all optional settings off. Cancelling setup leaves no installed files. | Pending |
-| Guide | Dismiss with no changes. Return in Settings. Create Personal, Business and a third custom profile. Skipping an import preserves the old folder. | Pending |
-| Parallel use | Start both shortcuts at once. Sign in separately and restart. Verify each icon, session and window. Confirm opening a stock window leaves existing profiles and other desktop clients alone. | Pending |
-| Browser return | Test the Windows default with the handler absent, registered and selected. Reconnect from each account. Test cancellation, closed windows and a blocked synthetic thread link. | Pending |
-| Update recovery | Use a real Store update with two profiles open and one closed. Reopen one manually during recovery. Each previously open profile should return once. Also test cancellation. | Pending |
-| Recovery and removal | Repair a missing launcher, recover interrupted setup, change the selected default before removing, uninstall from Settings and reinstall. Verify retained profile data and absence of new temporary executables. | Pending |
-| Accessibility | Check keyboard order, Narrator, high contrast, text enlargement and moving windows between differently scaled displays. Try a redirected desktop and shortcut conflicts. | Pending |
-| Migration | Use a supported older hand-built installation with its original chooser and default handler. Restore after editing profiles and confirm the original programs and later profile changes survive. | Pending |
-
-A manually deployed Store-signed package can verify package integration in a guest. It cannot confirm actual Store delivery. Record Settings as incomplete if Windows only permits the registered uninstall command. Earlier migration reports refer to other binaries.
+Test the exact installer from the draft. Record its SHA-256, Windows build, account type, ChatGPT package and browser version when relevant. Repeat the scenarios above on a disposable standard account. Test the link handler absent, registered and selected, and try an older installation with its original chooser. Verify later profile edits survive restoration. Use fictional names and keep account screenshots, callbacks and consent pages out of reports.
 
 ## Before external testing
 

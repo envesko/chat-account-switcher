@@ -48,7 +48,7 @@ try{
     $sdk=(& dotnet --version).Trim()
     $compiler=Join-Path (Split-Path (Get-Command dotnet.exe).Source) "sdk\$sdk\Roslyn\bincore\csc.dll"
     $flags=@('/nologo','/platform:x64','/target:exe','/nostdlib',"/lib:$fx",'/r:mscorlib.dll,System.dll,System.Core.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll','/win32manifest:profiles.manifest')
-    dotnet $compiler @flags /r:System.Xml.dll "/out:$work\SandboxHost.exe" /main:SandboxHost verify\WindowCheck.cs verify\PreviewFlow.cs verify\SandboxHost.cs src\Catalog.cs
+    dotnet $compiler @flags /r:System.Xml.dll,Accessibility.dll "/out:$work\SandboxHost.exe" /main:SandboxHost verify\WindowCheck.cs verify\DesktopAccess.cs verify\PreviewFlow.cs verify\SandboxHost.cs src\Catalog.cs
     if($LASTEXITCODE){throw 'Sandbox client harness compilation failed.'}
     $drivers=@("/lib:$fx\WPF",'/r:UIAutomationClient.dll,UIAutomationTypes.dll,WindowsBase.dll','verify\GuestProduct.cs')
     if($earlier){$drivers+='/define:PREVIEW4'}

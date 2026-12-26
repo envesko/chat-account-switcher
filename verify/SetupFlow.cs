@@ -189,7 +189,14 @@ internal static partial class WindowCheck {
         int step=0;
         Exception failure=null;
         var elapsed=Stopwatch.StartNew();
-        using(var timer=new Timer{Interval=150}){
+        // Leave each dialog visible long enough for the optional CIM observer,
+        // including the short cancellation path with just two pages.
+#if SOCKET_SAMPLE
+        const int interval=2500;
+#else
+        const int interval=150;
+#endif
+        using(var timer=new Timer{Interval=interval}){
             timer.Tick+=(sender,e)=>{
                 timer.Stop();
                 try{
@@ -197,6 +204,11 @@ internal static partial class WindowCheck {
                     var form=Application.OpenForms.Cast<Form>().LastOrDefault(w=>w.Visible && w.Enabled);
                     if(form==null || form.GetType().Name=="SetupProgressPage"){timer.Start();return;}
                     var controls=Children(form).Where(c=>c.Visible).ToArray();
+                    Require(!string.IsNullOrWhiteSpace(Client(form).get_accDescription(0)),
+                        "Setup must describe the active page to Windows.");
+                    foreach(var item in controls.OfType<ButtonBase>())
+                        Require(!string.IsNullOrWhiteSpace(Client(item).get_accName(0)),
+                            "Setup must expose button and option names to Windows.");
                     var options=controls.OfType<CheckBox>().ToArray();
                     void Click(string page,string action,string shot){
                         var title=Title(form);

@@ -47,12 +47,21 @@ def expected_names(tag):
 
 def notes(tag, commit, run, hashes):
     base = "https://github.com/" + os.environ["GITHUB_REPOSITORY"]
-    table = "\n".join(f"| `{name}` | `{hashes[name]}` |" for name in expected_names(tag))
+    downloads = f"{base}/releases/download/{tag}"
+    names = expected_names(tag)
+    archive = names[0]
+    table = "\n".join(f"| `{name}` | `{hashes[name]}` |" for name in names)
     return f"""**Unsigned Windows x64 installer from Envesko.** Windows may warn about the publisher.
 Keep Windows protections on. Check the download before running it.
 
+- [Download the installer]({downloads}/{INSTALLER}) · [Installer checksum]({downloads}/{INSTALLER}.sha256)
+- [Download the ZIP with the installer, guides and offline demos]({downloads}/{archive}) · [ZIP checksum]({downloads}/{archive}.sha256)
+
 Use a spare Windows account for this preview. Uninstalling keeps profile data and sign-ins.
+
 [Get started]({base}/blob/{commit}/QUICKSTART.md) · [Changes and limitations]({base}/blob/{commit}/RELEASE-NOTES.md)
+
+[Network traffic]({base}/blob/{commit}/docs/Traffic.md) · [Report a problem privately]({base}/blob/{commit}/SECURITY.md)
 
 ## Build record
 

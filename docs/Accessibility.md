@@ -20,6 +20,17 @@ The desktop checks used generated profiles and WinForms controls hosted as child
 
 The [manager tests](../tests/ManagerTests.cs) also exercise light, dark and system-color layouts at four display scales and two text sizes. The [setup checks](../verify/SetupTests.cs) cover three scales and two text sizes. The [private desktop check](../verify/WindowCheck.cs) inspects native dialog descriptions and control names. See [Building](Building.md) to run these checks.
 
+## Keyboard and Windows accessibility results
+
+On December 26, 2026, the [private desktop test](../verify/DesktopAccess.cs) ran 35 checks against the native preview.5 windows on Windows build 26300. All 35 passed. The test used fictional profiles, the app's system-color mode, a 125% layout scale and 120% text. It read names, descriptions and disabled states through Microsoft Active Accessibility. It sent keys directly to the test controls.
+
+- The guide identified both existing profiles as unavailable and focused **Use another name**.
+- Tab reached the name, icon, accent color, Next and Cancel. The Right Arrow key selected the next icon. The name field exposed a duplicate-name error and cleared it on edit.
+- The reconnect picker opened on Cancel. Tab reached the running profile and skipped the closed one. No profile was selected. When both were closed, the picker exposed instructions and focused Close.
+- The recovery window identified which profile it was checking, which needed attention and which it skipped. Its final action changed from Stop recovery to Close.
+
+The [setup demo](../verify/SetupFlow.cs) also exposed page descriptions and names for its buttons and options through the Windows interface during install, repair, removal, migration and cancellation. These checks read the information available to a screen reader. They do not establish what a person hears.
+
 ## Still requires a Windows test account
 
 1. Use Narrator with the keyboard alone. Check that the guide announces existing profiles, name errors, status changes and the destination for a reconnect. Verify the actions and focus order on installer failure, recovery, removal and cancellation.

@@ -37,6 +37,10 @@ The installer requires .NET Framework 4.8 and a compatible Microsoft Store insta
 
 Save your work before updating ChatGPT. Automatic recovery is optional and still needs testing during a real Store update.
 
+## Network activity
+
+The switcher has no analytics or automatic report upload. In five offline runs, Windows reported no TCP or UDP endpoints for the test processes in 40 paired readings. Short connections can fall between readings. ChatGPT Desktop, your browser and connected services use their own network connections. See the [measurement details](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md) and [Windows test results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md).
+
 ## Build from source
 
 From the source folder, run Windows PowerShell 5.1 with a .NET SDK and Python 3.9 or later installed.

@@ -31,6 +31,6 @@ Start a new request in the original window. Allow the browser return only for th
 
 Open **Settings > Setup guide > Connection check > View report**. Review the report. In the installed application, **Save report** writes a new text file and leaves existing files alone.
 
-For a preview supplied directly by a maintainer, reply through the same private channel. For a public source release, use the project's issue tracker for reproducible, non-sensitive problems. Describe the action, expected result, actual result and whether this was a fresh install, migration or demo. Include only the diagnostic fields you are comfortable sharing.
+For a preview supplied directly by a maintainer, reply through the same private channel. For reproducible, non-sensitive problems, [open a public bug report](https://github.com/envesko/chat-account-switcher/issues/new?template=bug.yml). Describe the action, expected result, actual result and whether this was a fresh install, migration or demo. Include only the diagnostic fields you are comfortable sharing.
 
 For privacy or security issues, follow the [private reporting guide](SECURITY.md). Never send a browser callback URL, access code, account screenshot, launcher folder or raw log.

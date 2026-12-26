@@ -2,7 +2,23 @@
 
 The switcher has no analytics endpoint, automatic report upload or built-in service for downloading updates. It starts programs that can use the network.
 
-This describes the source for **0.3.0-preview.5**. It does not measure requests, destinations or bandwidth. The behavior of ChatGPT Desktop, a connected service, a browser or Windows can change independently.
+## What we measured
+
+On December 26, 2026, we took 40 paired readings during five isolated runs of **0.3.0-preview.5** on Windows build 26300. Windows reported **no TCP connections or listeners and no UDP endpoints** for the test processes at those sample times.
+
+| Scenario | Elapsed | Complete TCP/UDP pairs | Longest gap |
+| --- | ---: | ---: | ---: |
+| Native dialogs, including the reconnect picker and recovery | 18.24 s | 9 | 2.11 s |
+| Extracted manager demo | 11.42 s | 5 | 1.98 s |
+| Setup demo through repair and uninstall | 28.87 s | 14 | 2.16 s |
+| Cancel migration | 6.11 s | 2 | 2.06 s |
+| Migrate and restore sample files | 21.02 s | 10 | 2.20 s |
+
+The [observer](../verify/SocketSample.cs) first detected its own TCP listener and UDP socket on loopback in each run. It then queried Windows for endpoints owned by the process hosting the tested code. It recorded counts and timing, without addresses or packet contents. The two queries in a pair run in sequence. Brief connections between readings can go unseen.
+
+These runs used fictional profiles on a private desktop. They did not measure a live installer, launching a signed-in profile, a browser handoff, the Store, ChatGPT, Codex or other processes. They cannot establish destinations, request counts or bytes transferred. [Repeat the measurement](Building.md#create-a-local-candidate).
+
+The rest of this guide describes how the switcher works from the source. ChatGPT Desktop, a connected service, a browser or Windows can change independently.
 
 ## When you open a profile
 

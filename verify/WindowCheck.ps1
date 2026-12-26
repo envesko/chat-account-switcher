@@ -1,4 +1,4 @@
-﻿param([switch]$Preview)
+﻿param([switch]$Preview,[switch]$MeasureTraffic)
 $ErrorActionPreference='Stop'
 $here=Split-Path -Parent $PSScriptRoot
 Push-Location $here
@@ -10,7 +10,9 @@ try {
     $sdk=(& dotnet --version).Trim()
     $csc=Join-Path (Split-Path (Get-Command dotnet.exe).Source) "sdk\$sdk\Roslyn\bincore\csc.dll"
     # Only the harness includes the offline sample seeder. The UI comes from the native build.
-    dotnet $csc /nologo /platform:x64 /target:exe /nostdlib "/lib:$fx" /r:mscorlib.dll,System.dll,System.Core.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll /win32manifest:profiles.manifest /out:artifacts\WindowCheck.exe verify\WindowCheck.cs verify\PreviewFlow.cs src\Catalog.cs
+    $sample=@()
+    if($MeasureTraffic){$sample=@('/define:SOCKET_SAMPLE','/r:System.Management.dll','verify\SocketSample.cs')}
+    dotnet $csc /nologo /platform:x64 /target:exe /nostdlib "/lib:$fx" /r:mscorlib.dll,System.dll,System.Core.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll,Accessibility.dll /win32manifest:profiles.manifest /out:artifacts\WindowCheck.exe verify\WindowCheck.cs verify\DesktopAccess.cs verify\PreviewFlow.cs src\Catalog.cs @sample
     if($LASTEXITCODE){throw 'Window tests did not build'}
     if($Preview){
         Add-Type -AssemblyName System.IO.Compression.FileSystem

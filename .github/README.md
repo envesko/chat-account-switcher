@@ -4,11 +4,11 @@
 
 **Keep work and personal accounts open side by side in ChatGPT Desktop.** Give each profile its own shortcut and choose which window receives a browser reconnect.
 
-[Download the Windows installer](https://github.com/envesko/chat-account-switcher/releases) · [Quick start](../QUICKSTART.md) · [Network traffic](../docs/Traffic.md) · [Privacy](../PRIVACY.md) · [Support](../SUPPORT.md)
+[Windows downloads and checksums](https://github.com/envesko/chat-account-switcher/releases/tag/v0.3.0-preview.5) · [Quick start](../QUICKSTART.md) · [Network traffic](../docs/Traffic.md) · [Privacy](../PRIVACY.md) · [Support](../SUPPORT.md)
 
 **0.3.0-preview.5** · Windows x64 · [MIT](../LICENSE) · Unsigned developer preview by **Envesko**
 
-In **Releases**, open the version you want and download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** under **Assets**. Check the build details and both download hashes in the release notes. Stop if a file is missing or its checksum differs.
+Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same release. To try the offline demos first, choose the Windows x64 ZIP and its checksum. Compare the file you download with its SHA-256 in the release notes. Stop if a file is missing or its checksum differs.
 
 **The installer is unsigned.** Windows may warn that it can’t verify the publisher. Read the [checksum and setup instructions](../QUICKSTART.md) before running it. Use a spare Windows account for this preview.
 
@@ -21,7 +21,9 @@ In **Releases**, open the version you want and download **ProfileSetup.exe** and
 
 ## What connects to the internet?
 
-The switcher starts the installed app with separate local folders. The switcher sends no analytics and never uploads a diagnostic report. You download the installer yourself. ChatGPT Desktop, your browser, connected services and the Microsoft Store still use the network. No live network measurement is available for this build.
+The switcher starts the installed app with separate local folders. It has no analytics or automatic report upload. ChatGPT Desktop, your browser, connected services and the Microsoft Store still use the network.
+
+Windows reported no TCP or UDP endpoints in **40 paired readings** across five isolated tests of the native dialogs and offline demos. Sampling can miss brief connections. The [measurement details](../docs/Traffic.md#what-we-measured) explain the timing and which processes we checked.
 
 When you choose Thread Guard as the Windows handler for Codex links, a reconnect can include a private authorization code. The picker checks the running window again before passing the link to Desktop. Thread Guard records the latest time, category and outcome without the full link or code. It blocks direct links to individual Codex threads.
 
@@ -40,9 +42,9 @@ Profiles share one Windows login. Anyone who can use that login may be able to o
 
 Check your installation in **Settings > Setup guide > Connection check**. If a Store update interrupts a launch, follow the [recovery guide](../SUPPORT.md#after-a-chatgpt-update).
 
-The offline build checks cover profile creation, simulated reconnects, layout, installer repair, migration and removal. See the [build guide](../docs/Building.md) for instructions to run the window checks on a separate desktop.
+In a disposable Windows guest, two signed-out profiles opened side by side and reopened after a manually deployed, Store-signed ChatGPT update. Repair restored missing shortcuts. Removing the switcher through Windows Settings preserved the sample profiles. Separate checks covered keyboard navigation and the information available to screen readers.
 
-Real sign-ins, provider reconnects, standard-user installation, Store update recovery and accessibility checks still need verification on the release build. See the [Windows acceptance matrix](../docs/Acceptance.md) and [release plan](../docs/Roadmap.md).
+Real sign-ins, live provider reconnects, a dedicated standard account, Store delivery, Narrator and mixed-display use remain unverified. See [which installer we tested](../docs/Acceptance.md), [accessibility results](../docs/Accessibility.md) and the [release plan](../docs/Roadmap.md).
 
 ## Developed by Envesko
 

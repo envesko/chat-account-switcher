@@ -143,6 +143,7 @@ internal static partial class WindowCheck {
         var read=app.GetType("Links").GetMethod("Read",Flags|BindingFlags.Static);
         var connections=read.Invoke(null,new object[]{"codex://settings/connections"});
         var reconnect=read.Invoke(null,new object[]{"codex://connector/oauth_callback/example?state=sample"});
+        CheckDesktopAccess(app,profiles,reconnect,mixed,closed);
         foreach(string mode in new[]{"Dark","Light"}){
             void Test(string type,params object[] data){
                 TestWindow((Form)Make(app,type,data),args[1],type+"-"+mode,type=="RecoveryWindow"?"ChatGPT Update":"Chat Account Switcher");
@@ -187,6 +188,9 @@ internal static partial class WindowCheck {
             }
         }
         if(args.Length!=2)return 8;
+#if SOCKET_SAMPLE
+        CheckSocketCounters();
+#endif
         string name="ProfilesTest"+Guid.NewGuid().ToString("N");
         var isolated=CreateDesktop(name,IntPtr.Zero,IntPtr.Zero,0,0x87,IntPtr.Zero);
         if(isolated==IntPtr.Zero){Console.WriteLine("Private desktop unavailable "+Marshal.GetLastWin32Error());return 2;}
@@ -198,6 +202,9 @@ internal static partial class WindowCheck {
                 Console.WriteLine("Test desktop startup failed "+Marshal.GetLastWin32Error());return 3;
             }
             try{
+#if SOCKET_SAMPLE
+                SampleChild(child,args[0]);
+#endif
                 if(WaitForSingleObject(child.process,60000)!=0)return 4;
                 if(!GetExitCodeProcess(child.process,out int result))return 6;
                 if(File.Exists(args[1]+".txt"))Console.WriteLine(File.ReadAllText(args[1]+".txt"));
