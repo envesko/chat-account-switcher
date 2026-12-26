@@ -1,8 +1,16 @@
-# Chat Account Switcher 0.3.0-preview.5
+# Chat Account Switcher 0.3.0-preview.6
 
 Unsigned developer preview for Windows x64. Use a disposable Windows account for evaluation. Keep the installer and its matching checksum for repair.
 
-## Changes
+## Corrected offline galleries
+
+The setup guide now shows the complete **Done** and **Connection check** buttons. The high contrast reconnect example includes the space below **Cancel**. Both galleries capture the entire form even when the Windows build machine has a short display. Long profile lists still show how scrolling works.
+
+If you already use preview.5, keep your installation. Download and verify the Windows x64 ZIP, extract it and open the `demos` folder. Extract the ManagerDemo ZIP for `Gallery.html` or the SetupDemo ZIP for `Screens.html`. Both galleries work offline without running an executable.
+
+The capture change runs only during the build. Profile storage, browser routing, shortcuts and installer behavior are unchanged.
+
+## Changes introduced in preview.5
 
 - The setup guide explains shared Windows access, retained sign-ins and optional browser handoffs before you create a profile.
 - **Connection check** shows what the detected ChatGPT package and link settings support. Use the [recovery guide](SUPPORT.md#after-a-chatgpt-update) if a Store update interrupts a launch.
@@ -24,6 +32,6 @@ Use a fresh installation for this preview. Upgrades between preview versions are
 
 ## Test coverage
 
-An earlier build ran two signed-out windows side by side in a disposable Windows guest. Both returned after a manually deployed, Store-signed ChatGPT update. The third profile stayed closed. The guest also covered synthetic browser returns, repair, removal through Windows Settings and reinstall with retained sample data. The process and setup changes above came later. See the [tested installer and results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Acceptance.md) and [network measurements](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.5/docs/Traffic.md).
+An earlier build ran two signed-out windows side by side in a disposable Windows guest. Both returned after a manually deployed, Store-signed ChatGPT update. The third profile stayed closed. The guest also covered synthetic browser returns, repair, removal through Windows Settings and reinstall with retained sample data. The process and setup changes above came later. See the [gallery checks and earlier Windows results](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.6/docs/Acceptance.md) and [preview.5 network measurements](https://github.com/envesko/chat-account-switcher/blob/v0.3.0-preview.6/docs/Traffic.md).
 
 A dedicated standard account, real sign-ins and provider reconnects, automatic delivery through Microsoft Store, Narrator and mixed-display use still need verification. The [quick start](QUICKSTART.md) covers manual recovery, repair and uninstall. Uninstall preserves local profile data and sign-ins.

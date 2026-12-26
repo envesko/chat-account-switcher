@@ -3,8 +3,8 @@
 [assembly: AssemblyTitle("Chat Account Switcher")]
 [assembly: AssemblyCompany("Envesko")]
 [assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.5")]
-[assembly: AssemblyInformationalVersion("0.3.0-preview.5")]
+[assembly: AssemblyFileVersion("0.3.0.6")]
+[assembly: AssemblyInformationalVersion("0.3.0-preview.6")]
 #if SETUP_NATIVE
 [assembly: AssemblyProduct("Chat Account Switcher Setup")]
 [assembly: AssemblyDescription("Install, repair or remove Chat Account Switcher for this Windows account")]

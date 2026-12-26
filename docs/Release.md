@@ -11,7 +11,7 @@ A new version tag starts the [Windows release workflow](../.github/workflows/rel
 
 ## Create and test the draft
 
-Create a new version tag on the approved commit in the history of `main`. The tag must match [AssemblyInfo.cs](../src/AssemblyInfo.cs), for example `v0.3.0-preview.5`. The workflow creates the draft and marks preview versions as pre-releases. Leave the generated notes intact.
+Create a new version tag on the approved commit in the history of `main`. The tag must match [AssemblyInfo.cs](../src/AssemblyInfo.cs), for example `v0.3.0-preview.6`. The workflow creates the draft and marks preview versions as pre-releases. Leave the generated notes intact.
 
 On Windows the workflow checks the tag, source privacy, delivery logic and application. It verifies the extracted Windows ZIP, compares the installer inside it with the standalone file and checks nested downloads. The only Actions artifact is a small Markdown build record. Its name includes the SHA-256 of the record, which identifies the tag's versioned ZIP, source commit, run and four file hashes. The Windows downloads stay in the draft.
 

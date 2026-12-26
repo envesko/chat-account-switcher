@@ -33,7 +33,9 @@ The command prints an installer SHA-256 and a verified folder under `dist`. Fold
 - `demos` contains separate ManagerDemo and SetupDemo ZIPs plus their checksums. Each ZIP has one offline preview executable, one HTML gallery and one guide.
 - `SHA256SUMS` lists the relative paths and hashes of all other files.
 
-Only the candidate folder contains the intended release files. Keep source staging, reports, archives of previous builds and any account data out of the download. Save the exact Windows, Desktop and toolchain versions alongside acceptance results. Rendered screenshots can vary with the Windows environment.
+Only the candidate folder contains the intended release files. Keep source staging, reports, archives of previous builds and any account data out of the download. Save the exact Windows, Desktop and toolchain versions alongside acceptance results.
+
+Check both offline galleries in the packaged ZIPs. The [capture helper](../tests/GalleryCapture.cs) expands the outer form for screenshots. The profile list examples use a consistent work area so a short build screen cannot hide a sample account. The app still measures the current display on refresh. Fonts and system colors can vary between Windows environments.
 
 The build also runs the [guest driver preflight](GuestTesting.md) against the staged installer without starting Windows Sandbox. It checks the installer digest, guest scripts and embedded programs. Run guest scenarios separately. The [accessibility checklist](Accessibility.md) separates automated coverage from manual checks.
 
