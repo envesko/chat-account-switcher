@@ -27,13 +27,13 @@ To try the interface without installing, download the full Windows x64 ZIP and i
 | SetupDemo | Walk through installation, repair and removal with sample files. |
 | ProfileSetup.exe | Install for one Windows user. Read the [setup and checksum instructions](QUICKSTART.md) first. |
 
-The installer requires .NET Framework 4.8 and a compatible Microsoft Store installation of ChatGPT Desktop. Use a spare Windows account for testing.
+The installer requires .NET Framework 4.8 and a compatible Microsoft Store installation of ChatGPT Desktop.
 
 ## How profiles work
 
 - **Open a profile** from the switcher or its shortcut. The original ChatGPT shortcut opens the default app.
 - **Reconnect a service** by choosing the window where you started. Optional Thread Guard also blocks browser links to individual Codex threads while it is the default handler.
-- **Keep local data** when you uninstall. Anyone sharing your Windows login may be able to open signed-in profiles. Use separate Windows accounts for different people.
+- Anyone sharing your Windows login may be able to open signed-in profiles. Use separate Windows accounts for different people.
 
 Save your work before updating ChatGPT. Automatic recovery is optional and still needs testing during a real Store update.
 
