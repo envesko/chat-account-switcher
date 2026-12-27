@@ -52,12 +52,9 @@ def notes(tag, commit, run, hashes):
     archive = names[0]
     table = "\n".join(f"| `{name}` | `{hashes[name]}` |" for name in names)
     return f"""**Unsigned Windows x64 installer from Envesko.** Windows may warn about the publisher.
-Keep Windows protections on. Check the download before running it.
 
 - [Download the installer]({downloads}/{INSTALLER}) · [Installer checksum]({downloads}/{INSTALLER}.sha256)
 - [Download the ZIP with the installer, guides and offline demos]({downloads}/{archive}) · [ZIP checksum]({downloads}/{archive}.sha256)
-
-Use a spare Windows account for this preview. Uninstalling keeps profile data and sign-ins.
 
 [Get started]({base}/blob/{commit}/QUICKSTART.md) · [Changes and limitations]({base}/blob/{commit}/RELEASE-NOTES.md)
 

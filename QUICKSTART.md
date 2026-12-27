@@ -1,6 +1,6 @@
 # Get started with Chat Account Switcher
 
-Use a spare Windows account for this developer preview. You need Windows x64, .NET Framework 4.8 and a compatible Microsoft Store installation of ChatGPT Desktop. You can try the offline demos without installing ChatGPT.
+You need Windows x64, .NET Framework 4.8 and a compatible Microsoft Store installation of ChatGPT Desktop. You can try the offline demos without installing ChatGPT.
 
 ## Choose the right download
 
@@ -18,7 +18,7 @@ Each demo includes an illustrated HTML guide. Extract it into its own writable f
 
 ## Check the installer
 
-This preview is unsigned. Windows may warn you that it cannot identify the publisher. Keep Windows protections on. If Windows blocks the download or you cannot establish where it came from, stop.
+This preview is unsigned. Windows may warn you that it cannot identify the publisher. If Windows blocks the download or you cannot establish where it came from, stop.
 
 In the download folder, run the following in PowerShell.
 
@@ -30,7 +30,7 @@ For the full ZIP, use the ZIP filename in the same command. Compare the full res
 
 ## Set up two profiles
 
-Each new profile has separate ChatGPT settings and sign-in data. Anyone using your Windows login may be able to open both accounts. Uninstalling the switcher keeps those sessions. Sign out in each profile before sharing this Windows account.
+Each new profile has separate ChatGPT settings and sign-in data. Anyone using your Windows login may be able to open both accounts. Sign out in each profile before sharing this Windows account.
 
 1. Run **ProfileSetup.exe**. On a fresh install, the desktop shortcut, update recovery and Thread Guard options start off. Choose the ones you want. Keep this installer for repair and removal.
 2. Choose **Open switcher** or find **Chat Account Switcher** in Start.
@@ -62,4 +62,4 @@ Wait until the manager, connection picker and launchers have finished. If you en
 
 - Run the same installer to **Repair** missing files and shortcuts. If interrupted, run the downloaded installer and choose **Recover**.
 - To uninstall a fresh installation, change the default handler first if setup registered Thread Guard and it is selected. Use **Settings > Apps > Installed apps > Chat Account Switcher > Uninstall**. Close the last dialog to finish cleanup.
-- A migrated installation restores the earlier launchers on removal. Keep its **Migration backup** folder intact. A fresh installation removes the managed programs. Both keep profile data and sign-ins. See [Privacy](PRIVACY.md) before giving another person access to this Windows account.
+- A migrated installation restores the earlier launchers on removal. Keep its **Migration backup** folder intact. A fresh installation removes the managed programs. See [Privacy](PRIVACY.md) before giving another person access to this Windows account.

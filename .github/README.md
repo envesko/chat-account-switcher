@@ -12,7 +12,7 @@ Download **ProfileSetup.exe** and **ProfileSetup.exe.sha256** from the same rele
 
 To view the galleries without installing, extract the Windows ZIP, then extract either demo from `demos`. Open `Gallery.html` in ManagerDemo or `Screens.html` in SetupDemo.
 
-**The installer is unsigned.** Windows may warn that it can’t verify the publisher. Read the [checksum and setup instructions](../QUICKSTART.md) before running it. Use a spare Windows account for this preview.
+**The installer is unsigned.** Windows may warn that it can’t verify the publisher. Read the [checksum and setup instructions](../QUICKSTART.md) before running it.
 
 <p>
   <img src="../screenshots/manager.png" width="48%" alt="The manager lists Personal and Studio as running and Business as closed.">
@@ -38,7 +38,7 @@ Read [what travels where](../docs/Traffic.md) and [what stays on this PC](../PRI
 3. For a real installation, read the [setup and checksum instructions](../QUICKSTART.md) first. You need Windows x64, .NET Framework 4.8 and a compatible Microsoft Store installation of ChatGPT Desktop.
 4. Create a profile for each account. Sign in through ChatGPT in each window. Use the profile shortcuts to reopen them. The original ChatGPT shortcut still opens the default app.
 
-Profiles share one Windows login. Anyone who can use that login may be able to open signed-in profiles. **Uninstall keeps local data and sign-ins.** Sign out of each profile first if you want to end those sessions.
+Profiles share one Windows login. Anyone who can use that login may be able to open signed-in profiles.
 
 ## What has been tested?
 
